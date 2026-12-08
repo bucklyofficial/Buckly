@@ -1,18 +1,18 @@
 // offline stuff
 // CHANGE VERSION EVERY UPDATE or phones keep the old one
-const VERSION = 'buckme-v4';
+const VERSION = 'buckme-v5';
 const SHELL = [
   './',
   './index.html',
   './styles.css',
-  './js/store.js',
-  './js/views.js',
-  './js/app.js',
+  './store.js',
+  './views.js',
+  './app.js',
   './manifest.webmanifest',
-  './icons/icon-192.png',
-  './icons/icon-512.png',
-  './icons/icon-maskable-512.png',
-  './icons/apple-touch-icon.png'
+  './icon-192.png',
+  './icon-512.png',
+  './icon-maskable-512.png',
+  './apple-touch-icon.png'
 ];
 
 self.addEventListener('install', e => {
