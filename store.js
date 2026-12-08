@@ -115,7 +115,7 @@ const Store = (() => {
     tx: [], savings: 0, target: 0, lockSavings: false,
     card: 'standard', unlocked: ['standard'],
     repeats: [], hideBal: false, sound: true, seen: 0,
-    pots: [], theme: 'dark', accent: 'purple', iou: [], kid: null, parent: null,
+    pots: [], theme: 'dark', accent: 'purple', iou: [], kid: null, parent: null, backupAt: 0, backupSnooze: 0,
     last4: String(Math.floor(1000 + Math.random() * 9000))
   });
 
@@ -133,6 +133,8 @@ const Store = (() => {
     s.hideBal = d.hideBal === true;
     s.sound = d.sound !== false;
     s.seen = Number(d.seen) || 0;
+    s.backupAt = Number(d.backupAt) || 0;
+    s.backupSnooze = Number(d.backupSnooze) || 0;
     if (['dark', 'light', 'auto'].includes(d.theme)) s.theme = d.theme;
     if (ACCENTS[d.accent]) s.accent = d.accent;
     // kid mode + parent stuff (family.js looks after whats inside)

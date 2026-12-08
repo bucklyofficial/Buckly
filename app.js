@@ -796,6 +796,8 @@ const App = (() => {
     try {
       if (navigator.clipboard && navigator.clipboard.readText) {
         const txt = await navigator.clipboard.readText();
+        const mv = Backup.extract(txt);
+        if (mv) { closeSheet(); Move.receive(mv, 'link'); return; }
         const fc = Family.extract(txt);
         if (fc && Family.parse(fc)) { closeSheet(); Family.handle(fc); return; }
         const o = Requests.extract(txt);
@@ -812,6 +814,8 @@ const App = (() => {
       const form = $('#f', root);
       form.addEventListener('submit', e => {
         e.preventDefault();
+        const mv = Backup.extract(form.link.value);
+        if (mv) { closeSheet(); Move.receive(mv, 'link'); return; }
         const fc = Family.extract(form.link.value);
         if (fc && Family.parse(fc)) { closeSheet(); Family.handle(fc); return; }
         const o = Requests.extract(form.link.value);
@@ -997,14 +1001,15 @@ const App = (() => {
   }
 
   // whats new
-  const VERSION = '4.1';
+  const VERSION = '4.2';
   function openWhatsNew() {
     openSheet(`
       ${head('What\'s new in Buckly ' + VERSION)}
       <div class="rename-box"><b>BuckMe is now Buckly</b><span>Same app, new name. Your money, savings, profiles and settings are all still here. Nothing to do.</span></div>
-      <p class="hint" style="margin:0 0 14px;text-align:left">New in 4.1: a smarter Ask Buckly. Plus everything from before:</p>
+      <p class="hint" style="margin:0 0 14px;text-align:left">New in 4.2: Backup &amp; move. Plus everything from before:</p>
       <div class="list sheet-list">
         ${[
+          ['save', 'Backup & move', 'Password-locked backups, a reminder when it\'s been a while, and move links with a QR code to go from phone to PC or a new phone. More, then Backup & move.'],
           ['chat', 'Smarter Ask Buckly', 'Chat about anything money: savings plans ("how long to save $300 at $20 a week"), quick math, tips, money lessons, jokes and follow ups like "what about last month?"'],
           ['star', 'Kid mode', 'Kids learn to earn and save. Parents give allowance, set chores and add a savings match. Kids can\'t add money themselves.'],
           ['user', 'Your profile', 'Name, @username and a profile picture. Edit it at the top of More.'],
@@ -1322,8 +1327,10 @@ const App = (() => {
         notify(Store.state.lockSavings ? 'Family Savings locked' : 'Family Savings unlocked');
         break;
       case 'install': install(); break;
-      case 'export': exportData(); break;
-      case 'import': if (Family.isKid()) { Family.parentGate(() => { fileIn.click(); }); break; } fileIn.click(); break;
+      case 'export': case 'backup': Move.open(); break;
+      case 'backup-now': Move.backupNow(); break;
+      case 'backup-later': Backup.snooze(); render(); notify('OK, I\'ll remind you next week'); break;
+      case 'import': if (Family.isKid()) { Family.parentGate(() => Move.restoreMenu()); break; } Move.restoreMenu(); break;
       case 'reset': if (Family.isKid()) { Family.parentGate(() => { openReset(); }); break; } openReset(); break;
       case 'close': closeSheet(); break;
       case 'owed': openOwed(); break;
@@ -1414,6 +1421,8 @@ const App = (() => {
   }
 
   function start() {
+    // a move link (#move=...) gets put aside before anything reads the address
+    Move.fromURL();
     window.addEventListener('hashchange', route);
     route();
 
@@ -1446,9 +1455,18 @@ const App = (() => {
       const due = Store.runRepeats();
       if (due) setTimeout(() => notify(due + (due === 1 ? ' repeat was' : ' repeats were') + ' added'), 500);
       // show whats new once (only for people who already used it)
-      if (Store.state.seen < 9) {
+      // just restored from a backup or move link
+      let restored = false;
+      try { restored = sessionStorage.getItem('buckme:restored') === '1'; sessionStorage.removeItem('buckme:restored'); } catch (e) {}
+      if (restored) {
+        Store.set('seen', 10);
+        setTimeout(() => notify('Welcome back! Your Buckly is restored 🎉', Lock.isOn() ? null : { label: 'Add a PIN', fn: () => openLockSettings() }), 400);
+      }
+      // a move link is waiting
+      if (!code && !fcode && !restored && Move.checkPending()) return;
+      if (Store.state.seen < 10) {
         const old = Store.state.tx.length > 0;
-        Store.set('seen', 9);
+        Store.set('seen', 10);
         if (old && !code && !fcode && !shortcut) setTimeout(() => { if (sheet.hidden) openWhatsNew(); }, 700);
       }
     };

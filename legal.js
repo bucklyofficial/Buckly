@@ -114,6 +114,7 @@ const Legal = (() => {
 
         <h3>5. Links you share</h3>
         <p>Request links, "I paid" links and Kid mode links contain the details shown in them, such as names, usernames, amounts and notes. When you share one, it goes through the app you choose (like Messages, WhatsApp or Instagram), and that app's own privacy policy applies. We never see these links. Anyone with a link can read what's in it, so only send links to people you trust and don't post them publicly.</p>
+        <p><b>Backups and move links.</b> A backup file or move link holds a copy of your Buckly. If you lock it with a password, it's encrypted on your device (AES-256) before it's saved or shared, and can only be opened with that password. The data in a move link sits after the "#" in the address, which browsers never send to any server, so it never reaches us or GitHub. Move links stop working after 24 hours. We can't recover a forgotten backup password.
 
         <h3>6. Face ID and fingerprint</h3>
         <p>If you turn on Face ID or fingerprint unlock, your device handles it. Buckly never sees or stores your face or fingerprint data, only a confirmation from your device that it was you.</p>
@@ -148,7 +149,9 @@ const Legal = (() => {
         <p>Buckly's own code, design and images are © 2026 Buckly. All rights reserved.</p>
         <h3>Inter typeface</h3>
         <p>Copyright © 2016-2023 The Inter Project Authors (<a href="https://github.com/rsms/inter" target="_blank" rel="noopener">github.com/rsms/inter</a>).</p>
-        <p>Used under the SIL Open Font License, Version 1.1. The full license is included with the App in <a href="fonts-license.txt" target="_blank" rel="noopener">fonts-license.txt</a> and at <a href="https://openfontlicense.org" target="_blank" rel="noopener">openfontlicense.org</a>.</p>`
+        <p>Used under the SIL Open Font License, Version 1.1. The full license is included with the App in <a href="fonts-license.txt" target="_blank" rel="noopener">fonts-license.txt</a> and at <a href="https://openfontlicense.org" target="_blank" rel="noopener">openfontlicense.org</a>.</p>
+        <h3>QR Code Generator</h3>
+        <p>Copyright © 2009 Kazuhiko Arase. Used under the MIT License (<a href="https://opensource.org/licenses/MIT" target="_blank" rel="noopener">opensource.org/licenses/MIT</a>). The word "QR Code" is a registered trademark of DENSO WAVE INCORPORATED.</p>`
     }
   };
 

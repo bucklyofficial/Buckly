@@ -348,7 +348,7 @@ const Ask = (() => {
       [['request', 'link', 'pay me back', 'owe me'], 'To request money: Pay Someone, turn on "They\'ll pay me back", tap Pay, then tap Request on the notification. Send the link in a text or DM.'],
       [['lock', 'pin', 'face id', 'faceid', 'fingerprint', 'password'], 'Go to More, then App lock, and set a 4 digit PIN. You can turn on Face ID or fingerprint after.'],
       [['install', 'home screen', 'download', 'app'], 'More, then Install Buckly. On iPhone: Safari, Share, Add to Home Screen.'],
-      [['backup', 'back up', 'restore', 'move', 'new phone', 'transfer'], 'More, then Back Up downloads a file. On your other device, More, then Restore and pick that file.'],
+      [['backup', 'back up', 'restore', 'move', 'new phone', 'transfer', 'computer', 'pc'], 'Go to More, then Backup &amp; move. <b>Back up now</b> saves a password-locked file. <b>Move to another device</b> makes a private link (and a QR code) you open on your other phone or PC.'],
       [['buck yourself', 'save', 'savings'], 'Tap Buck Yourself on Home. It moves money from Checking into Family Savings, and hitting goals unlocks new cards.'],
       [['pot', 'pots'], 'Savings tab, then New pot. Give it a name and an optional goal.'],
       [['theme', 'colour', 'color', 'light mode', 'dark mode'], 'More, then Look. Pick Dark, Light or Match device, and an app colour.'],

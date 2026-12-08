@@ -15,6 +15,8 @@ const ICON = {
   lock: '<rect x="5" y="10.5" width="14" height="9.5" rx="2"/><path d="M8 10.5V8a4 4 0 0 1 8 0v2.5"/>',
   phone: '<rect x="7" y="3" width="10" height="18" rx="2.5"/><path d="M11 17.5h2"/>',
   save: '<path d="M12 4v11M7 10l5 5 5-5M5 20h14"/>',
+  check: '<path d="m5 12.5 4.5 4.5L19 7.5"/>',
+  close: '<path d="M6 6l12 12M18 6 6 18"/>',
   open: '<path d="M12 20V9M7 14l5-5 5 5M5 4h14"/>',
   repeat: '<path d="M17 3l3 3-3 3M20 6H8a4 4 0 0 0-4 4v1M7 21l-3-3 3-3M4 18h12a4 4 0 0 0 4-4v-1"/>',
   owe: '<circle cx="9" cy="8" r="3.2"/><path d="M3 19c.8-3 3.2-4.5 6-4.5s5.2 1.5 6 4.5M17 8h4M19 6v4"/>',
@@ -170,6 +172,7 @@ const Views = {
     return `
       ${App.hasUpdate() ? `<button class="update-bar" data-action="apply-update">${ic('update')}<span><b>New Buckly update ready</b> Tap to update</span></button>` : ''}
       ${Views.allowanceDue()}
+      ${Views.backupNag()}
       <div class="home-grid">
         <div>
           ${cardHTML(s.card)}
@@ -281,6 +284,12 @@ const Views = {
         ? row({ icon: 'shield', action: 'kid-parent', t1: 'Parent controls', t2: 'Parents only, needs the Parent PIN' })
         : k.pk ? row({ icon: 'shield', action: 'kid-paired', t1: 'Paired with ' + esc(k.parentName || 'parent'), t2: 'Money from them shows up here' })
         : row({ icon: 'shield', action: 'kid-pair', t1: 'Pair with a parent', t2: 'Paste the link your parent sent' })}`;
+  },
+
+  backupNag() {
+    const why = Backup.due();
+    if (!why) return '';
+    return `<div class="update-bar backup-bar"><button class="bb-main" data-action="backup-now">${ic('save')}<span><b>Back up your Buckly</b> ${esc(why)} · tap to back up</span></button><button class="bb-later" data-action="backup-later" aria-label="Remind me later">Later</button></div>`;
   },
 
   allowanceDue() {
@@ -529,11 +538,10 @@ const Views = {
             <div class="rt"><div class="t1">Hide balance</div><div class="t2">For when people are looking at your screen</div></div>
             <span class="sw ${s.hideBal ? 'on' : ''}"></span>
           </button>
-          ${row({ icon: 'save', action: 'export', t1: 'Back Up', t2: 'Download a backup file' })}
+          ${row({ icon: 'save', action: 'backup', t1: 'Backup & move', t2: s.backupAt ? 'Last backup ' + Backup.ago(s.backupAt) : 'Never backed up · tap to keep your Buckly safe', cls: !s.kid && !s.backupAt && s.tx.length >= 5 ? 'warn-row' : '' })}
           ${row({ icon: 'sheet', action: 'export-csv', t1: 'Export to spreadsheet', t2: 'CSV file for Excel or Google Sheets' })}
           ${row({ icon: 'star', action: 'whats-new', t1: 'What\'s new', t2: 'See what changed in ' + App.VERSION })}
           ${row({ icon: 'update', action: 'check-update', t1: 'Version ' + App.VERSION, t2: App.hasUpdate() ? 'Update ready, tap to install' : 'Check for updates' })}
-          ${s.kid ? '' : row({ icon: 'open', action: 'import', t1: 'Restore', t2: 'Load a backup file' })}
           ${s.kid ? '' : row({ icon: 'trash', action: 'reset', t1: 'Delete account', t2: 'Deletes your account and everything in it', cls: 'danger' })}
         </div>
 

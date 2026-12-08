@@ -325,6 +325,7 @@ const Setup = (() => {
           <div class="ob-sub">Let's set up your account. It takes a minute, and everything stays on this ${Flow.isMobile ? 'phone' : 'device'}. No email, no sign up.</div>
           ${Legal.checkboxHTML()}
           <button class="btn btn-p btn-w ob-next" data-ob="next" id="obStart" ${draft.agree ? '' : 'disabled'}>Get started</button>
+          <button class="pin-forgot ob-move" data-ob="restore">Moving from another device? <b>Restore your Buckly</b></button>
           ${Profiles.all().length > 1 ? '<button class="pin-forgot" data-ob="profiles">Switch profile</button>' : ''}
         </div>`;
         break;
@@ -451,6 +452,7 @@ const Setup = (() => {
         else if (a === 'skip') { draft.start = draft.payAmt = draft.goal = draft.budget = ''; go(1); }
         else if (a === 'finish') finish();
         else if (a === 'profiles') { el.remove(); el = null; Flow.picker(); }
+        else if (a === 'restore') Move.restoreMenu();
         else if (a === 'nopin') { Lock.off(); paint(); }
         else if (a === 'reppin') { draft.ppin = ''; paint(); }
         else if (a === 'pair') tryPair(el.querySelector('input[name=pairLink]').value);
@@ -478,6 +480,7 @@ const Setup = (() => {
       }
     };
     el.oninput = e => { if (e.target.name === 'kidStart') draft.kidStart = e.target.value; };
+    if (at() === 'welcome') setTimeout(() => Move.checkPending(), 300);
     const box = el.querySelector('#agreeBox');
     if (box) {
       box.checked = !!draft.agree;
@@ -847,6 +850,7 @@ const Landing = (() => {
         </div>
       </footer>`;
     document.body.appendChild(el);
+    setTimeout(() => Move.checkPending(), 400);
 
     el.addEventListener('click', async e => {
       const g = e.target.closest('[data-go]');
