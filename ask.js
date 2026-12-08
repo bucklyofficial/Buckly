@@ -117,7 +117,7 @@ const Ask = (() => {
   }
 
   // ---------- answers ----------
-  const ans = (html, actions) => ({ html, actions: actions || [] });
+  const ans = (html, actions, next) => ({ html, actions: actions || [], next: next || null });
   const b = x => '<b>' + x + '</b>';
   const cap = s => s.replace(/^./, c => c.toUpperCase());
 
@@ -166,17 +166,12 @@ const Ask = (() => {
   }
 
   const intents = [
-    // hello / thanks
-    { test: t => /^ (hi|hey|hello|yo|sup|hii|heyy|hola|wassup|wsg|whats up|what is up) /.test(t), run: () =>
-      ans(`Yo${Store.state.name ? ' ' + esc(Store.state.name) : ''}! Ask me anything about your money, or tap a question below.`) },
-    { test: t => has(t, ['thank you', 'appreciate', 'goat']), run: () => ans('Anytime. Keep bucking yourself 💜') },
-
     // questions about buckly itself (is it safe, free, kid friendly...)
     { test: t => !!about(t), run: t => about(t) },
 
     // what can u do
-    { test: t => has(t, ['help', 'what can you do', 'what do you do', 'commands', 'questions']), run: () =>
-      ans(`I can tell you:<br>• how much you spent (on food, gas, Spotify, this week, last month...)<br>• where your money went and your biggest spend<br>• your balance and what's coming up in the next 7 days<br>• your next bill or payday<br>• who owes you and who you owe<br>• how your savings and pots are doing<br>• how to use Buckly stuff, like requests or app lock<br><br>Type it however you want, typos are fine.`) },
+    { test: t => has(t, ['help', 'what can you do', 'what do you do', 'commands', 'questions', 'what can i ask', 'what should i ask']), run: () =>
+      ans(`Lots! For example:<br>• ${'<b>your money</b>'}: "how much did I spend on food last month", "where did my money go", "will I be broke before payday"<br>• ${'<b>plans</b>'}: "how long to save $300 at $20 a week", "how much a week to get $1000 by June"<br>• ${'<b>quick math</b>'}: "15% of 80", "tip on $60", "split $90 between 3"<br>• ${'<b>learn</b>'}: "what is compound interest", "needs vs wants", "money tips"<br>• ${'<b>fun</b>'}: a joke or a fun money fact<br><br>Type it however you want, typos are fine.`, [], ['How long to save $500 at $25 a week', 'What is compound interest?', 'Tell me a joke']) },
 
     // how-to questions
     { test: t => / how (do|can|to) | how i /.test(t), run: howTo },
@@ -200,7 +195,7 @@ const Ask = (() => {
     } },
 
     // forecast / will i be broke
-    { test: t => has(t, ['broke', 'forecast', 'afford', 'enough money', 'run out', 'next 7 days', 'next week', 'coming up', 'upcoming', 'before payday', 'end up with']), run: t => forecastAnswer(t) },
+    { n: 'forecast', test: t => has(t, ['broke', 'forecast', 'afford', 'enough money', 'run out', 'next 7 days', 'next week', 'coming up', 'upcoming', 'before payday', 'end up with']), run: t => forecastAnswer(t) },
 
     // next bill
     { test: t => has(t, ['next bill', 'bills due', 'bill due', 'due soon', 'next payment', 'whats due', 'what is due', 'subscriptions', 'repeats']) || (has(t, ['bill', 'bills']) && has(t, ['next', 'when', 'due', 'coming'])), run: () => {
@@ -223,7 +218,7 @@ const Ask = (() => {
     } },
 
     // savings / goals / pots
-    { test: t => has(t, ['saving', 'savings', 'saved', 'goal', 'goals', 'family savings', 'pot', 'pots', 'milestone', 'save']), run: () => {
+    { n: 'savings', test: t => has(t, ['saving', 'savings', 'saved', 'goal', 'goals', 'family savings', 'pot', 'pots', 'milestone', 'save']), run: () => {
       const s = Store.state;
       let h = `Family Savings: ${b(money(s.savings))}`;
       if (s.target) {
@@ -265,7 +260,7 @@ const Ask = (() => {
     } },
 
     // where did my money go / top category
-    { test: t => has(t, ['where did', 'where does', 'where is my money', 'breakdown', 'top category', 'categories', 'most on', 'what did i spend']), run: t => {
+    { n: 'where', test: t => has(t, ['where did', 'where does', 'where is my money', 'breakdown', 'top category', 'categories', 'most on', 'what did i spend']), run: t => {
       const p = period(t);
       const by = {};
       const list = Store.state.tx.filter(x => x.type === 'out' && real(x) && inP(x, p));
@@ -302,7 +297,7 @@ const Ask = (() => {
     } },
 
     // spent (on category / thing / in period)
-    { test: t => has(t, ['spent', 'cost', 'costs', 'how much', 'blew', 'wasted']) || !!findCat(t) || !!noteSearch(t), run: t => {
+    { n: 'spent', test: t => has(t, ['spent', 'cost', 'costs', 'how much', 'blew', 'wasted']) || !!findCat(t) || !!noteSearch(t), run: t => {
       const p = period(t);
       const cat = findCat(t);
       if (cat) {
@@ -367,15 +362,53 @@ const Ask = (() => {
     return null;
   }
 
-  function reply(raw) {
-    const t = clean(raw);
-    if (!t.trim()) return null;
+  // remembers the last thing you asked, so "what about last month?" works
+  let ctx = { lastId: null, lastData: null };
+  const PERIOD_RE = / (today|yesterday|week|month|year|last|past|all time|ever|so far|january|february|march|april|june|july|august|september|october|november|december|jan|feb|mar|apr|may|jun|jul|aug|sep|sept|oct|nov|dec) /;
+  // explicit ones like "what about last month" (sure follow up), or short ones like "last month?" (maybe)
+  function followUp(t) {
+    if (!ctx.lastData) return null;
+    const m = /^ (?:ok |okay |and |so )?(?:what about|how about|what bout|how bout|and for|same for|same but|and|what about for) (.+)$/.exec(t);
+    let rest = m ? ' ' + m[1] : null, sure = !!m;
+    if (!rest && t.trim().split(' ').length <= 3 && (PERIOD_RE.test(t) || findCat(t))) rest = t;
+    if (!rest) return null;
+    let base = ctx.lastData;
+    if (PERIOD_RE.test(rest)) base = base.replace(/ (last|past|this|in) (week|month|year) | (today|yesterday|all time|ever|so far|in total|overall) | (in )?(january|february|march|april|may|june|july|august|september|october|november|december|jan|feb|mar|apr|jun|jul|aug|sep|sept|oct|nov|dec) | (week|month|year) /g, ' ');
+    if (findCat(rest)) for (const w of Object.values(CAT_WORDS).flat()) base = base.replace(new RegExp(' (on )?' + w + ' ', 'g'), ' ');
+    return { t: (' ' + base.trim() + ' ' + rest.trim() + ' ').replace(/\s+/g, ' '), sure };
+  }
+
+  function run(t) {
     for (const it of intents) {
       if (!it.test(t)) continue;
       const r = it.run(t);
-      if (r) return r;
+      if (r) return { r, it };
     }
-    return ans('I don\'t understand that one yet 😅 Try one of these:', [], true);
+    return null;
+  }
+
+  function reply(raw) {
+    const t = clean(raw);
+    if (!t.trim()) return null;
+    const f = followUp(t);
+    const fu = f && f.sure ? f.t : null;
+    // small talk, math, plans and lessons first (unless its clearly a follow up)
+    if (!fu) {
+      const r0 = Brain.before(t, raw, ctx);
+      if (r0) { ctx.lastId = r0.id || null; return r0; }
+    }
+    const alt = f ? f.t : null;
+    const hf = alt ? run(alt) : null;
+    const hit = hf || run(t);
+    if (hit) {
+      const { r, it } = hit;
+      if (it.n) { ctx.lastData = hf ? alt : t; r.next = r.next || Brain.NEXT[it.n]; }
+      ctx.lastId = null;
+      return r;
+    }
+    if (fu) { const r0 = Brain.before(t, raw, ctx); if (r0) { ctx.lastId = r0.id || null; return r0; } }
+    ctx.lastId = null;
+    return Brain.fallback(t, CHIPS.map(c => ({ q: c, w: [c.toLowerCase().replace(/[^a-z0-9 ]/g, '')] })));
   }
 
   // ---------- chat window ----------
@@ -389,38 +422,90 @@ const Ask = (() => {
     return `<div class="msg ${who}">${who === 'bot' ? '<span class="b-logo">b</span>' : ''}<div class="bub">${html}${acts ? '<div class="chat-acts">' + acts + '</div>' : ''}</div></div>`;
   }
 
+  let chipList = null;
+  const chipsHTML = list => list.map(c => `<button data-ask="${esc(c)}">${esc(c)}</button>`).join('');
+  function defaultChips() {
+    const d = Brain.NEXT.default.slice();
+    return [d[0], ...d.slice(1).sort(() => Math.random() - 0.5)].slice(0, 6);
+  }
+  function hello() {
+    const n = esc(String(Store.state.name || '').trim().split(' ')[0]);
+    const h = new Date().getHours();
+    const tod = h < 5 ? 'Hey night owl' : h < 12 ? 'Good morning' : h < 18 ? 'Good afternoon' : 'Good evening';
+    return Brain.pick('hello', [
+      `${tod}${n ? ' ' + n : ''}! I'm Buckly 💜 Ask me about your money, plan a savings goal, or just say hi.`,
+      `Hey${n ? ' ' + n : ''}! I'm Buckly. What do you want to know today?`,
+      `Hi${n ? ' ' + n : ''} 👋 I can check your spending, plan your savings, do quick math or explain money stuff. What's up?`
+    ]);
+  }
+  const PLACEHOLDERS = ['Ask me anything...', 'Try "how much did I spend on food?"', 'Try "how long to save $300 at $20 a week"', 'Try "what is compound interest?"', 'Try "tip on $45"'];
+
   function open(openSheet, onAction) {
-    if (!log.length) {
-      log.push(bubble('bot', `Hey${Store.state.name ? ' ' + esc(Store.state.name) : ''}! I'm Buckly. Ask me anything about your money, or tap a question.`));
-    }
+    if (!log.length) log.push(bubble('bot', hello()));
     openSheet(`
       <div class="grab"></div>
       <div class="sh"><h2>Ask Buckly</h2><button class="x" data-action="close" aria-label="Close">✕</button></div>
-      <div class="chat" id="chat">${log.join('')}</div>
-      <div class="chat-chips" id="chips">${CHIPS.map(c => `<button data-ask="${c}">${c}</button>`).join('')}</div>
+      <div class="chat" id="chat" aria-live="polite">${log.join('')}</div>
+      <div class="chat-chips" id="chips">${chipsHTML(chipList || defaultChips())}</div>
       <form class="chat-in" id="chatF" autocomplete="off">
-        <input name="q" placeholder="Ask about your money..." maxlength="120" enterkeyhint="send">
+        <input name="q" placeholder="${esc(PLACEHOLDERS[Math.floor(Math.random() * PLACEHOLDERS.length)])}" maxlength="160" enterkeyhint="send" aria-label="Ask Buckly">
         <button type="submit" aria-label="Send"><svg viewBox="0 0 24 24"><path d="M5 12h13M13 6l6 6-6 6"/></svg></button>
       </form>`, root => {
       root.closest('.sheet').classList.add('chat-sheet');
       const chat = root.querySelector('#chat');
+      const chipBox = root.querySelector('#chips');
       const scroll = () => { chat.scrollTop = chat.scrollHeight; };
       scroll();
+      const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
+      let finishNow = null;
+
+      // types the answer out word by word, like its thinking
+      function reveal(r) {
+        const full = bubble('bot', r.html, r.actions);
+        log.push(full);
+        if (log.length > 60) log = log.slice(-60);
+        const holder = document.createElement('div');
+        holder.innerHTML = bubble('bot', '', null);
+        const msg = holder.firstChild;
+        chat.appendChild(msg);
+        const bub = msg.querySelector('.bub');
+        const toks = r.html.match(/<[^>]+>|[^<\s]+\s*|\s+/g) || [];
+        let i = 0, acc = '', timer = 0;
+        const done = () => {
+          clearTimeout(timer);
+          finishNow = null;
+          msg.outerHTML = full;
+          if (r.next) { chipList = r.next.concat(defaultChips().filter(c => !r.next.includes(c))).slice(0, 6); chipBox.innerHTML = chipsHTML(chipList); chipBox.scrollLeft = 0; }
+          scroll();
+        };
+        finishNow = done;
+        if (calm || toks.length < 4) { done(); return; }
+        const per = Math.max(1, Math.ceil(toks.length / 45));
+        const step = () => {
+          for (let k = 0; k < per && i < toks.length; k++) acc += toks[i++];
+          bub.innerHTML = acc;
+          scroll();
+          if (i < toks.length) timer = setTimeout(step, 22 + Math.random() * 22); else done();
+        };
+        step();
+      }
+
       function send(q) {
-        q = String(q).trim().slice(0, 120);
+        q = String(q).trim().slice(0, 160);
         if (!q) return;
+        if (finishNow) finishNow();
+        chat.querySelector('.typing')?.remove();
         const u = bubble('me', esc(q));
         log.push(u);
         chat.insertAdjacentHTML('beforeend', u + '<div class="msg bot typing"><span class="b-logo">b</span><div class="bub"><i></i><i></i><i></i></div></div>');
         scroll();
+        const r = reply(q);
+        const plain = r ? r.html.replace(/<[^>]+>/g, '').length : 0;
+        const wait = calm ? 150 : 380 + Math.min(700, plain * 3) + Math.random() * 250;
         setTimeout(() => {
-          const r = reply(q);
-          const html = r ? bubble('bot', r.html, r.actions) : '';
           chat.querySelector('.typing')?.remove();
-          if (html) { log.push(html); chat.insertAdjacentHTML('beforeend', html); }
-          if (log.length > 60) log = log.slice(-60);
-          scroll();
-        }, 450);
+          if (r) reveal(r);
+        }, wait);
       }
       root.querySelector('#chatF').addEventListener('submit', e => {
         e.preventDefault();
@@ -428,13 +513,11 @@ const Ask = (() => {
         send(inp.value);
         inp.value = '';
       });
-      const chips = root.querySelector('#chips');
       root.addEventListener('click', e => {
         const a = e.target.closest('[data-ask]');
         if (!a) return;
         send(a.dataset.ask);
         a.blur();
-        if (chips.contains(a)) chips.scrollTo({ left: 0, behavior: 'smooth' });
       });
       // phones: when the keyboard opens, fit the chat into the space above it
       // so the title and messages dont get pushed off the top of the screen
@@ -462,7 +545,7 @@ const Ask = (() => {
     });
   }
 
-  function clear() { log = []; }
+  function clear() { log = []; chipList = null; ctx = { lastId: null, lastData: null }; }
 
   return { open, reply, clear, CHIPS };
 })();

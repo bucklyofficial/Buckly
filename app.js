@@ -997,19 +997,19 @@ const App = (() => {
   }
 
   // whats new
-  const VERSION = '4.0.2';
+  const VERSION = '4.1';
   function openWhatsNew() {
     openSheet(`
       ${head('What\'s new in Buckly ' + VERSION)}
       <div class="rename-box"><b>BuckMe is now Buckly</b><span>Same app, new name. Your money, savings, profiles and settings are all still here. Nothing to do.</span></div>
-      <p class="hint" style="margin:0 0 14px;text-align:left">Also new: Terms &amp; Privacy in More, then Legal. Plus everything from before:</p>
+      <p class="hint" style="margin:0 0 14px;text-align:left">New in 4.1: a smarter Ask Buckly. Plus everything from before:</p>
       <div class="list sheet-list">
         ${[
+          ['chat', 'Smarter Ask Buckly', 'Chat about anything money: savings plans ("how long to save $300 at $20 a week"), quick math, tips, money lessons, jokes and follow ups like "what about last month?"'],
           ['star', 'Kid mode', 'Kids learn to earn and save. Parents give allowance, set chores and add a savings match. Kids can\'t add money themselves.'],
           ['user', 'Your profile', 'Name, @username and a profile picture. Edit it at the top of More.'],
           ['lock', 'Login screen', 'Buckly greets you every time it opens. Add a PIN or Face ID to lock it.'],
           ['owe', 'Profiles', 'Sharing a phone or PC? Everyone gets their own Buckly. More, then Profiles.'],
-          ['chat', 'Ask Buckly', 'Ask anything about your money, like "how much did I spend on food" or "will I be broke before payday".'],
           ['cal', 'Next 7 days', 'See your bills and paychecks coming up and what you\'ll have left. Uses your Repeats.'],
           ['share', 'Request money by link', 'Pay Someone with "They\'ll pay me back" on, then send them a request link. It shows up in their Buckly.'],
           ['owe', 'You owe', 'Requests friends send you land here. Tap I paid and it lets them know.'],
@@ -1446,9 +1446,9 @@ const App = (() => {
       const due = Store.runRepeats();
       if (due) setTimeout(() => notify(due + (due === 1 ? ' repeat was' : ' repeats were') + ' added'), 500);
       // show whats new once (only for people who already used it)
-      if (Store.state.seen < 8) {
+      if (Store.state.seen < 9) {
         const old = Store.state.tx.length > 0;
-        Store.set('seen', 8);
+        Store.set('seen', 9);
         if (old && !code && !fcode && !shortcut) setTimeout(() => { if (sheet.hidden) openWhatsNew(); }, 700);
       }
     };

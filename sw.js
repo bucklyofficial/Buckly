@@ -1,7 +1,7 @@
 // Buckly - © 2026 Buckly. All rights reserved.
 // offline stuff
 // CHANGE VERSION EVERY UPDATE or phones keep the old one
-const VERSION = 'buckly-v22';
+const VERSION = 'buckly-v23';
 const SHELL = [
   './',
   './index.html',
@@ -12,6 +12,7 @@ const SHELL = [
   './store.js',
   './lock.js',
   './extras.js',
+  './brain.js',
   './ask.js',
   './family.js',
   './onboard.js',
