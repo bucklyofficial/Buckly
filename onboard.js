@@ -166,17 +166,29 @@ const Flow = (() => {
       <label class="field"><span class="fl">Name</span><input name="pname" maxlength="24" placeholder="e.g. Alex" value="${esc(draft.name)}" autocomplete="off"></label>
       <label class="field"><span class="fl">Username <span class="u-count" id="uCount">${draft.username.length}/${Profiles.USER_MAX}</span></span>
         <div class="u-wrap"><span>@</span><input name="puser" maxlength="${Profiles.USER_MAX}" placeholder="alex" value="${esc(draft.username)}" autocomplete="off" autocapitalize="none" spellcheck="false"></div>
-        <span class="u-hint">Letters, numbers, _ and . only. Shows on request links.</span></label>`;
+        <span class="u-hint">Letters, numbers, _ and . only. Shows on request links.</span></label>
+      <p class="name-taken" id="nTaken" hidden></p>`;
   }
 
   function wireNameFields(root, draft, onChange) {
     const n = root.querySelector('input[name=pname]');
     const u = root.querySelector('input[name=puser]');
     const count = root.querySelector('#uCount');
+    const taken = root.querySelector('#nTaken');
     let touched = !!draft.username;
+    // say right away if the name or username isnt allowed
+    const live = () => {
+      const bad = Profiles.reserved(draft.name, 'name') || Profiles.reserved(draft.username, 'user');
+      taken.textContent = bad;
+      taken.hidden = !bad;
+      n.classList.toggle('bad', !!Profiles.reserved(draft.name, 'name'));
+      u.closest('.u-wrap').classList.toggle('bad', !!Profiles.reserved(draft.username, 'user'));
+      const e = root.querySelector('.err'); if (e && !bad) e.hidden = true;
+    };
     n.addEventListener('input', () => {
       draft.name = n.value;
       if (!touched) { draft.username = Profiles.cleanUser(n.value); u.value = draft.username; count.textContent = draft.username.length + '/' + Profiles.USER_MAX; }
+      live();
       onChange && onChange();
     });
     u.addEventListener('input', () => {
@@ -185,13 +197,15 @@ const Flow = (() => {
       if (c !== u.value) u.value = c;
       draft.username = c;
       count.textContent = c.length + '/' + Profiles.USER_MAX;
+      live();
     });
+    live();
   }
 
   function checkNames(draft) {
     if (!draft.name.trim()) return 'Add your name';
     if (draft.username.length < 3) return 'Username needs at least 3 characters';
-    return '';
+    return Profiles.reserved(draft.name, 'name') || Profiles.reserved(draft.username, 'user');
   }
 
   // ---------- edit profile (in More) ----------

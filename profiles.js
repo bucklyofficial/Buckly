@@ -12,6 +12,31 @@ const Profiles = (() => {
   const USER_MAX = 15;
 
   const newId = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+  // names people cant use, so nobody can pretend to be buckly
+  // catches tricks like "Buck1y", "b.u.c.k.l.y", "buuuckly", "bukly_official"
+  const BLOCK_ROOTS = ['buckly', 'buckme', 'bukly', 'bukme', 'bukli', 'buckli', 'bucklee', 'buklee'];
+  const BLOCK_USER = ['admin', 'administrator', 'support', 'official', 'staff', 'moderator', 'verified', 'helpdesk', 'customerservice', 'security', 'billing'];
+  const BLOCK_USER_EXACT = ['mod', 'mods', 'help', 'team', 'root', 'system', 'owner', 'dev', 'devs', 'bank', 'app'];
+  function squash(s) {
+    const leet = { '0': 'o', '1': 'l', '!': 'l', '|': 'l', '3': 'e', '4': 'a', '@': 'a', '5': 's', '$': 's', '7': 't', '8': 'b', '6': 'b', 'v': 'u' };
+    let t = String(s || '').toLowerCase().normalize('NFKD').replace(/[\u0300-\u036f]/g, '');
+    t = t.replace(/[01!|34@5$786v]/g, c => leet[c]).replace(/[^a-z]/g, '');
+    t = t.replace(/ck/g, 'k').replace(/(.)\1+/g, '$1').replace(/ie|ee|ey|i$/g, 'y');
+    return t;
+  }
+  // returns a reason, or '' if its fine. kind is 'name' or 'user'
+  function reserved(s, kind) {
+    const t = squash(s);
+    if (!t) return '';
+    const roots = BLOCK_ROOTS.map(squash);
+    if (roots.some(r => t.includes(r))) return kind === 'user' ? 'That username isn\'t available' : 'That name isn\'t available';
+    if (kind === 'user') {
+      const plain = String(s || '').toLowerCase().replace(/[^a-z0-9]/g, '');
+      if (BLOCK_USER_EXACT.includes(plain) || BLOCK_USER.some(w => t.includes(squash(w)))) return 'That username isn\'t available';
+    }
+    return '';
+  }
+
   const cleanUser = s => String(s || '').toLowerCase().replace(/^@+/, '').replace(/\s+/g, '').replace(/[^a-z0-9_.]/g, '').slice(0, USER_MAX);
 
   function load() {
@@ -124,5 +149,5 @@ const Profiles = (() => {
     } finally { URL.revokeObjectURL(url); }
   }
 
-  return { current, all, update, switchTo, add, remove, hasPin, avatarHTML, photoFrom, cleanUser, COLORS, EMOJIS, USER_MAX };
+  return { current, all, update, switchTo, add, remove, hasPin, avatarHTML, photoFrom, cleanUser, reserved, COLORS, EMOJIS, USER_MAX };
 })();

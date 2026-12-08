@@ -902,3 +902,7 @@ html.handoff-on .top, html.handoff-on .main, html.handoff-on .notif { visibility
 .sheet.chat-sheet.kb { bottom: auto; border-radius: 0 0 20px 20px; padding-bottom: 10px; animation: none; }
 .sheet.chat-sheet.kb .grab { display: none; }
 .sheet.chat-sheet.kb .sh { margin-bottom: 8px; }
+
+/* name or username not allowed */
+.name-taken { color: var(--red); font-size: 13px; font-weight: 600; margin: -6px 0 12px; text-align: left; }
+.field input.bad, .u-wrap.bad { border-color: var(--red) !important; }
