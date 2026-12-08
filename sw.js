@@ -1,7 +1,7 @@
-// BuckMe - © 2026 BuckMe. All rights reserved.
+// Buckly - © 2026 Buckly. All rights reserved.
 // offline stuff
 // CHANGE VERSION EVERY UPDATE or phones keep the old one
-const VERSION = 'buckme-v19';
+const VERSION = 'buckly-v20';
 const SHELL = [
   './',
   './index.html',
@@ -43,7 +43,7 @@ self.addEventListener('message', e => {
 self.addEventListener('activate', e => {
   e.waitUntil(
     caches.keys()
-      .then(keys => Promise.all(keys.filter(k => k !== VERSION && k !== 'buckme-fonts').map(k => caches.delete(k))))
+      .then(keys => Promise.all(keys.filter(k => k !== VERSION && k !== 'buckly-fonts').map(k => caches.delete(k))))
       .then(() => self.clients.claim())
   );
 });
@@ -56,7 +56,7 @@ self.addEventListener('fetch', e => {
   // fonts
   if (url.hostname === 'fonts.googleapis.com' || url.hostname === 'fonts.gstatic.com') {
     e.respondWith(
-      caches.open('buckme-fonts').then(cache =>
+      caches.open('buckly-fonts').then(cache =>
         cache.match(req).then(hit => hit || fetch(req).then(res => { cache.put(req, res.clone()); return res; }))
       )
     );

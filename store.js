@@ -1,4 +1,4 @@
-// BuckMe - © 2026 BuckMe. All rights reserved.
+// Buckly - © 2026 Buckly. All rights reserved.
 // saving + money maths. all saved on the device, no server
 
 const CATS = {
@@ -66,7 +66,7 @@ const MILESTONES = [
   { pct: 0.25, name: 'Buck Starter', card: 'silver' },
   { pct: 0.5, name: 'Half a Buck', card: 'gold' },
   { pct: 0.75, name: 'Rich as Buck', card: 'vice' },
-  { pct: 1, name: 'BuckMe Premium', card: 'black' }
+  { pct: 1, name: 'Buckly Premium', card: 'black' }
 ];
 
 const CARDS = {
@@ -74,7 +74,7 @@ const CARDS = {
   silver: { name: 'Silver', tier: 'Silver Checking' },
   gold: { name: 'Gold', tier: 'Gold Checking' },
   vice: { name: 'Sunset', tier: 'Sunset Checking' },
-  black: { name: 'Premium', tier: 'BuckMe Premium' }
+  black: { name: 'Premium', tier: 'Buckly Premium' }
 };
 
 function catInfo(type, id) {
@@ -457,10 +457,10 @@ const Store = (() => {
   function set(key, value) { state[key] = value; commit(); }
 
   // backup
-  function exportJSON() { return JSON.stringify({ app: 'buckme', exported: new Date().toISOString(), ...state }, null, 2); }
+  function exportJSON() { return JSON.stringify({ app: 'buckly', exported: new Date().toISOString(), ...state }, null, 2); }
   function importJSON(text) {
     const d = JSON.parse(text);
-    if (!d || (d.app !== 'buckme' && !Array.isArray(d.tx))) throw new Error('not a backup');
+    if (!d || (d.app !== 'buckme' && d.app !== 'buckly' && !Array.isArray(d.tx))) throw new Error('not a backup');
     state = d.v === 2 ? clean(d) : fromV1(d);
     commit();
   }

@@ -1,4 +1,4 @@
-// BuckMe - © 2026 BuckMe. All rights reserved.
+// Buckly - © 2026 Buckly. All rights reserved.
 // app lock: pin + face id / fingerprint
 // saved apart from the money data so backups dont carry ur pin to another device
 
@@ -58,8 +58,8 @@ const Lock = (() => {
     const cred = await navigator.credentials.create({
       publicKey: {
         challenge: rand(32),
-        rp: { name: 'BuckMe' },
-        user: { id: rand(16), name: 'BuckMe', displayName: 'BuckMe' },
+        rp: { name: 'Buckly' },
+        user: { id: rand(16), name: 'Buckly', displayName: 'Buckly' },
         pubKeyCredParams: [{ type: 'public-key', alg: -7 }, { type: 'public-key', alg: -257 }],
         authenticatorSelection: { authenticatorAttachment: 'platform', userVerification: 'required', residentKey: 'discouraged' },
         timeout: 60000
@@ -198,7 +198,7 @@ const Lock = (() => {
       box.innerHTML = `
         ${Profiles.avatarHTML(Profiles.current(), 'big')}
         <div class="pin-title">Forgot your PIN?</div>
-        <p class="forgot-txt">BuckMe keeps everything on this device, so the only way back in without your PIN is to delete this account and make a new one.</p>
+        <p class="forgot-txt">Buckly keeps everything on this device, so the only way back in without your PIN is to delete this account and make a new one.</p>
         <p class="forgot-txt">Your transactions, savings, pots, receipts and cards will be deleted. If you have a backup file you can restore it after.</p>
         ${bio ? '<button type="button" class="btn btn-g btn-w" id="fBio">Try Face ID / fingerprint</button>' : ''}
         <label class="field forgot-field"><span class="fl">Type ERASE to confirm</span>

@@ -1,4 +1,4 @@
-// BuckMe - © 2026 BuckMe. All rights reserved.
+// Buckly - © 2026 Buckly. All rights reserved.
 const App = (() => {
   const $ = (sel, root = document) => root.querySelector(sel);
   const view = $('#view');
@@ -18,7 +18,7 @@ const App = (() => {
   const isIOS = /iphone|ipad|ipod/i.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
 
   window.addEventListener('beforeinstallprompt', e => { e.preventDefault(); installPrompt = e; });
-  window.addEventListener('appinstalled', () => { installPrompt = null; notify('BuckMe installed'); render(); });
+  window.addEventListener('appinstalled', () => { installPrompt = null; notify('Buckly installed'); render(); });
 
   async function install() {
     if (installPrompt) {
@@ -33,7 +33,7 @@ const App = (() => {
     if (isIOS) steps = '<li>Open this page in <b>Safari</b></li><li>Tap <b>Share</b></li><li>Tap <b>Add to Home Screen</b></li>';
     else if (/android/i.test(navigator.userAgent)) steps = '<li>Tap the <b>⋮</b> menu in Chrome</li><li>Tap <b>Install app</b> or <b>Add to Home screen</b></li>';
     else steps = '<li><b>Chrome / Edge:</b> click the install icon on the right of the address bar</li><li><b>Safari on Mac:</b> File, then <b>Add to Dock</b></li>';
-    openSheet(`${head('Install BuckMe')}<ol class="steps">${steps}</ol>
+    openSheet(`${head('Install Buckly')}<ol class="steps">${steps}</ol>
       <button class="btn btn-p btn-w" data-action="close">Got it</button>`);
   }
 
@@ -397,7 +397,7 @@ const App = (() => {
 
   function openAccent() {
     const cur = Store.state.accent;
-    const names = { purple: 'BuckMe Purple', pink: 'Sunset Pink', teal: 'Ocean Teal', orange: 'Sunset Orange', blue: 'Ocean Blue', green: 'Money Green' };
+    const names = { purple: 'Buckly Purple', pink: 'Sunset Pink', teal: 'Ocean Teal', orange: 'Sunset Orange', blue: 'Ocean Blue', green: 'Money Green' };
     openSheet(`
       ${head('App colour')}
       <div class="accents">${Object.keys(ACCENTS).map(k => `
@@ -418,8 +418,8 @@ const App = (() => {
     if (!Lock.isOn()) {
       openSheet(`
         ${head('App lock')}
-        <p class="hint" style="text-align:left;margin:0 0 16px">Ask for a PIN every time BuckMe opens, and again after you've been away for a minute. You can add Face ID or fingerprint after.</p>
-        <p class="hint" style="text-align:left;margin:0 0 16px">If you forget your PIN the only way back in is erasing BuckMe, so keep a backup.</p>
+        <p class="hint" style="text-align:left;margin:0 0 16px">Ask for a PIN every time Buckly opens, and again after you've been away for a minute. You can add Face ID or fingerprint after.</p>
+        <p class="hint" style="text-align:left;margin:0 0 16px">If you forget your PIN the only way back in is erasing Buckly, so keep a backup.</p>
         <button class="btn btn-p btn-w" id="setPin">Set a PIN</button>`, root => {
         $('#setPin', root).addEventListener('click', () => openPinSetup());
       });
@@ -471,12 +471,12 @@ const App = (() => {
   async function shareCard(type) {
     type = type || Store.state.card;
     const m = MILESTONES.find(x => x.card === type);
-    const headline = type === 'standard' ? 'I\'m on BuckMe' : `I unlocked the ${CARDS[type].name} card on BuckMe`;
+    const headline = type === 'standard' ? 'I\'m on Buckly' : `I unlocked the ${CARDS[type].name} card on Buckly`;
     const sub = m ? m.name + ' reached' : 'Checking, Family Savings and Buck Yourself';
     notify('Making your image...');
     try {
       const blob = await Share.cardImage(type, headline, sub);
-      const res = await Share.send(blob, 'buckme-' + type + '-card.png', headline);
+      const res = await Share.send(blob, 'buckly-' + type + '-card.png', headline);
       if (res === 'saved') notify('Image saved');
       else notifEl.hidden = true;
     } catch (e) { notify('Couldn\'t make the image'); }
@@ -488,7 +488,7 @@ const App = (() => {
   function gotUpdate(w) {
     waitingSW = w;
     render();
-    notify('A new version of BuckMe is ready', { label: 'Update', fn: applyUpdate });
+    notify('A new version of Buckly is ready', { label: 'Update', fn: applyUpdate });
   }
   function applyUpdate() {
     if (!waitingSW) { location.reload(); return; }
@@ -498,9 +498,9 @@ const App = (() => {
     setTimeout(() => { if (!done) location.reload(); }, 3000);
   }
   async function checkUpdate(manual) {
-    if (!('serviceWorker' in navigator)) { if (manual) notify('Updates need BuckMe to be online'); return; }
+    if (!('serviceWorker' in navigator)) { if (manual) notify('Updates need Buckly to be online'); return; }
     const reg = await navigator.serviceWorker.getRegistration().catch(() => null);
-    if (!reg) { if (manual) notify('Updates need BuckMe to be online'); return; }
+    if (!reg) { if (manual) notify('Updates need Buckly to be online'); return; }
     lastCheck = Date.now();
     if (manual) notify('Checking for updates...');
     try { await reg.update(); } catch (e) { if (manual) notify('Couldn\'t check. Are you online?'); return; }
@@ -534,7 +534,7 @@ const App = (() => {
   // phone: share sheet. pc: copy
   async function shareLink(url, text) {
     if (navigator.share) {
-      try { await navigator.share({ title: 'BuckMe', text, url }); return; }
+      try { await navigator.share({ title: 'Buckly', text, url }); return; }
       catch (e) { if (e.name === 'AbortError') return; }
     }
     try { await copyText(text + ' ' + url); notify('Link copied. Paste it in a text or DM'); }
@@ -568,10 +568,10 @@ const App = (() => {
       ${nameField()}
       <button class="btn btn-p btn-w" id="shareR">${ic('share')}Share request link</button>
       <button class="btn btn-g btn-w" id="copyR">Copy link</button>
-      <p class="hint" style="margin:14px 0 0">They tap the link and it shows up in their BuckMe. On iPhone, if it opens in Safari, they can copy it and tap <b>Paste a request link</b> in the app.</p>`, root => {
+      <p class="hint" style="margin:14px 0 0">They tap the link and it shows up in their Buckly. On iPhone, if it opens in Safari, they can copy it and tap <b>Paste a request link</b> in the app.</p>`, root => {
       const make = () => {
         const url = Requests.link({ t: 'req', id: t.id, f: Store.state.name, u: Profiles.current().username, a: t.amount, n: t.note, c: Store.state.currency });
-        const text = `${Store.state.name} is requesting ${moneyText(t.amount)}${what} on BuckMe:`;
+        const text = `${Store.state.name} is requesting ${moneyText(t.amount)}${what} on Buckly:`;
         return { url, text };
       };
       $('#shareR', root).addEventListener('click', () => { if (!takeName(root)) return; const { url, text } = make(); shareLink(url, text); });
@@ -588,14 +588,14 @@ const App = (() => {
     const what = iou.note ? ' for ' + iou.note : '';
     openSheet(`
       ${head('Let ' + esc(iou.from) + ' know')}
-      <p class="hint" style="margin:0 0 16px;text-align:left">Send ${esc(iou.from)} this link and their BuckMe will mark it as paid back.</p>
+      <p class="hint" style="margin:0 0 16px;text-align:left">Send ${esc(iou.from)} this link and their Buckly will mark it as paid back.</p>
       ${nameField()}
       <button class="btn btn-p btn-w" id="shareP">${ic('share')}Share "I paid" link</button>
       <button class="btn btn-g btn-w" id="copyP">Copy link</button>
       <button class="btn btn-g btn-w" data-action="close">Skip</button>`, root => {
       const make = () => ({
         url: Requests.link({ t: 'paid', id: iou.req, f: Store.state.name, u: Profiles.current().username, a: iou.amount, n: iou.note, c: iou.cur }),
-        text: `${Store.state.name} paid you back ${moneyText(iou.amount)}${what} on BuckMe:`
+        text: `${Store.state.name} paid you back ${moneyText(iou.amount)}${what} on Buckly:`
       });
       $('#shareP', root).addEventListener('click', () => { if (!takeName(root)) return; const { url, text } = make(); shareLink(url, text); });
       $('#copyP', root).addEventListener('click', async () => {
@@ -611,7 +611,7 @@ const App = (() => {
 
   // someone opened a link (or pasted one)
   function handleCode(o) {
-    if (!o) { notify('That link doesn\'t look like a BuckMe request'); return; }
+    if (!o) { notify('That link doesn\'t look like a Buckly request'); return; }
     if (o.t === 'req') {
       const dup = Store.state.iou.find(x => x.req && x.req === o.id);
       openSheet(`
@@ -621,7 +621,7 @@ const App = (() => {
           <div><div class="t2">${esc(o.from)}${o.user ? ' · @' + esc(o.user) : ''} is requesting</div><div class="num big-n">${theirMoney(o)}</div><div class="t2">${esc(o.note || 'No note')}</div></div>
         </div>
         ${dup ? `<p class="hint">You already added this request${dup.paid ? ' and marked it paid' : ''}.</p>` : `
-        <p class="hint" style="text-align:left">This goes in your <b>You owe</b> list so you don't forget. BuckMe doesn't send real money, pay them the usual way.</p>
+        <p class="hint" style="text-align:left">This goes in your <b>You owe</b> list so you don't forget. Buckly doesn't send real money, pay them the usual way.</p>
         <button class="btn btn-p btn-w" id="addR">Add to You owe</button>`}
         <button class="btn btn-g btn-w" data-action="close">${dup ? 'OK' : 'Not now'}</button>`, root => {
         const a = $('#addR', root);
@@ -645,7 +645,7 @@ const App = (() => {
       ${state === 'open' ? `<p class="hint" style="text-align:left">Make sure the money actually came through, then mark it as paid back.</p>
         <button class="btn btn-p btn-w" id="markP">Mark as paid back</button>`
         : state === 'done' ? '<p class="hint">This one is already marked as paid back.</p>'
-        : '<p class="hint">Couldn\'t find this request in this BuckMe. It might be on another device, or the app on your home screen if this opened in the browser.</p>'}
+        : '<p class="hint">Couldn\'t find this request in this Buckly. It might be on another device, or the app on your home screen if this opened in the browser.</p>'}
       <button class="btn btn-g btn-w" data-action="close">${state === 'open' ? 'Not yet' : 'OK'}</button>`, root => {
       const m = $('#markP', root);
       if (m) m.addEventListener('click', () => {
@@ -657,7 +657,7 @@ const App = (() => {
     });
   }
 
-  // the "open this in BuckMe" page for iphone safari
+  // the "open this in Buckly" page for iphone safari
   function handoff(code, useHere, fam) {
     if (fam) return handoffFam(code, useHere);
     const o = Requests.decode(code);
@@ -676,12 +676,12 @@ const App = (() => {
         <button class="btn btn-p btn-w ho-copy" id="hoCopy">Copy request</button>
         <ol class="ho-steps">
           <li><b>Tap Copy request</b> above</li>
-          <li>Open <b>BuckMe</b> from your home screen</li>
+          <li>Open <b>Buckly</b> from your home screen</li>
           <li>Tap <b>Paste link</b> at the top</li>
         </ol>
         <div class="ho-new">
-          <div class="t2">Don't have BuckMe yet?</div>
-          <button class="btn btn-g btn-w" id="hoAdd">Get BuckMe</button>
+          <div class="t2">Don't have Buckly yet?</div>
+          <button class="btn btn-g btn-w" id="hoAdd">Get Buckly</button>
           <button class="land-skip" id="hoHere">Use it in the browser instead</button>
         </div>
       </div>` : `
@@ -689,7 +689,7 @@ const App = (() => {
         <span class="b-logo big">b</span>
         <div class="ho-title">This link doesn't look right</div>
         <div class="ho-note">Ask them to send it again.</div>
-        <button class="btn btn-p btn-w" id="hoHere">Open BuckMe</button>
+        <button class="btn btn-p btn-w" id="hoHere">Open Buckly</button>
       </div>`;
     document.body.appendChild(el);
     const close = () => { el.remove(); document.documentElement.classList.remove('handoff-on'); };
@@ -697,7 +697,7 @@ const App = (() => {
     if (copy) copy.addEventListener('click', async () => {
       try {
         await copyText(location.href);
-        copy.textContent = 'Copied! Now open BuckMe';
+        copy.textContent = 'Copied! Now open Buckly';
         copy.classList.add('done');
         el.querySelector('.ho-steps').classList.add('go');
       } catch (e) { copy.textContent = 'Couldn\'t copy, try again'; }
@@ -722,20 +722,20 @@ const App = (() => {
         ${o ? `<button class="btn btn-p btn-w ho-copy" id="hoCopy">Copy link</button>
         <ol class="ho-steps">
           <li><b>Tap Copy link</b> above</li>
-          <li>Open <b>BuckMe</b> from your home screen</li>
+          <li>Open <b>Buckly</b> from your home screen</li>
           <li>Tap <b>Paste link</b> at the top</li>
         </ol>
         <div class="ho-new">
-          <div class="t2">Don't have BuckMe yet?</div>
-          <button class="btn btn-g btn-w" id="hoAdd">Get BuckMe</button>
+          <div class="t2">Don't have Buckly yet?</div>
+          <button class="btn btn-g btn-w" id="hoAdd">Get Buckly</button>
           <button class="land-skip" id="hoHere">Use it in the browser instead</button>
-        </div>` : '<button class="btn btn-p btn-w" id="hoHere">Open BuckMe</button>'}
+        </div>` : '<button class="btn btn-p btn-w" id="hoHere">Open Buckly</button>'}
       </div>`;
     document.body.appendChild(el);
     const close = () => { el.remove(); document.documentElement.classList.remove('handoff-on'); };
     const copy = el.querySelector('#hoCopy');
     if (copy) copy.addEventListener('click', async () => {
-      try { await copyText(location.href); copy.textContent = 'Copied! Now open BuckMe'; copy.classList.add('done'); el.querySelector('.ho-steps').classList.add('go'); }
+      try { await copyText(location.href); copy.textContent = 'Copied! Now open Buckly'; copy.classList.add('done'); el.querySelector('.ho-steps').classList.add('go'); }
       catch (e) { copy.textContent = 'Couldn\'t copy, try again'; }
     });
     el.querySelector('#hoHere').addEventListener('click', () => { close(); useHere(); });
@@ -758,7 +758,7 @@ const App = (() => {
           <div class="owe-item"><span></span>
             <button class="btn btn-g mini" data-action="iou-remove" data-id="${esc(x.id)}">Remove</button>
             <button class="btn btn-p mini" data-action="iou-paid" data-id="${esc(x.id)}">I paid</button></div>
-        </div>`).join('')}</div>` : '<div class="empty">You don\'t owe anyone. Nice.<br>When a friend sends you a BuckMe request link, it shows up here.</div>'}
+        </div>`).join('')}</div>` : '<div class="empty">You don\'t owe anyone. Nice.<br>When a friend sends you a Buckly request link, it shows up here.</div>'}
       <div style="height:12px"></div>
       <button class="btn btn-g btn-w" data-action="paste-request">Paste a request link</button>`);
   }
@@ -812,7 +812,7 @@ const App = (() => {
         const fc = Family.extract(form.link.value);
         if (fc && Family.parse(fc)) { closeSheet(); Family.handle(fc); return; }
         const o = Requests.extract(form.link.value);
-        if (!o) return err(form, 'That doesn\'t look like a BuckMe link');
+        if (!o) return err(form, 'That doesn\'t look like a Buckly link');
         handleCode(o);
       });
     });
@@ -916,7 +916,7 @@ const App = (() => {
     const list = Store.state.repeats.slice().sort((a, b) => (a.next < b.next ? -1 : 1));
     openSheet(`
       ${head('Repeats')}
-      <p class="hint" style="margin:0 0 14px;text-align:left">Bills, paychecks and subscriptions get added by themselves on the day they're due, next time you open BuckMe.</p>
+      <p class="hint" style="margin:0 0 14px;text-align:left">Bills, paychecks and subscriptions get added by themselves on the day they're due, next time you open Buckly.</p>
       ${list.length ? `<div class="list sheet-list">${list.map(r => `
         <button class="tx" data-action="edit-repeat" data-id="${esc(r.id)}">
           <span class="av" style="background:${r.kind === 'pay' ? '#8b3dff' : catInfo(r.kind, r.cat).color}">${esc((repeatName(r).replace(/^Pay /, '')[0]) || '?')}</span>
@@ -994,29 +994,30 @@ const App = (() => {
   }
 
   // whats new
-  const VERSION = '3.3';
+  const VERSION = '4.0';
   function openWhatsNew() {
     openSheet(`
-      ${head('What\'s new in BuckMe ' + VERSION)}
-      <p class="hint" style="margin:-6px 0 14px;text-align:left">New in 3.1: Kid mode. Plus everything from before:</p>
+      ${head('What\'s new in Buckly ' + VERSION)}
+      <div class="rename-box"><b>BuckMe is now Buckly</b><span>Same app, new name. Your money, savings, profiles and settings are all still here. Nothing to do.</span></div>
+      <p class="hint" style="margin:0 0 14px;text-align:left">Also new: Terms &amp; Privacy in More, then Legal. Plus everything from before:</p>
       <div class="list sheet-list">
         ${[
           ['star', 'Kid mode', 'Kids learn to earn and save. Parents give allowance, set chores and add a savings match. Kids can\'t add money themselves.'],
           ['user', 'Your profile', 'Name, @username and a profile picture. Edit it at the top of More.'],
-          ['lock', 'Login screen', 'BuckMe greets you every time it opens. Add a PIN or Face ID to lock it.'],
-          ['owe', 'Profiles', 'Sharing a phone or PC? Everyone gets their own BuckMe. More, then Profiles.'],
-          ['chat', 'Ask BuckMe', 'Ask anything about your money, like "how much did I spend on food" or "will I be broke before payday".'],
+          ['lock', 'Login screen', 'Buckly greets you every time it opens. Add a PIN or Face ID to lock it.'],
+          ['owe', 'Profiles', 'Sharing a phone or PC? Everyone gets their own Buckly. More, then Profiles.'],
+          ['chat', 'Ask Buckly', 'Ask anything about your money, like "how much did I spend on food" or "will I be broke before payday".'],
           ['cal', 'Next 7 days', 'See your bills and paychecks coming up and what you\'ll have left. Uses your Repeats.'],
-          ['share', 'Request money by link', 'Pay Someone with "They\'ll pay me back" on, then send them a request link. It shows up in their BuckMe.'],
+          ['share', 'Request money by link', 'Pay Someone with "They\'ll pay me back" on, then send them a request link. It shows up in their Buckly.'],
           ['owe', 'You owe', 'Requests friends send you land here. Tap I paid and it lets them know.'],
           ['shield', 'App lock', 'PIN, Face ID or fingerprint. Turn it on in More.'],
           ['pots', 'Savings pots', 'Save for other stuff on the side, like a new whip or a trip.'],
-          ['chart', 'Budget alerts', 'BuckMe warns you at 80% of your monthly budget and when you go over.'],
+          ['chart', 'Budget alerts', 'Buckly warns you at 80% of your monthly budget and when you go over.'],
           ['cam', 'Receipt photos', 'Add a photo when you Spend or Pay Someone.'],
-          ['gift', 'BuckMe Wrapped', 'Your month or year in money, on Home.'],
+          ['gift', 'Buckly Wrapped', 'Your month or year in money, on Home.'],
           ['share', 'Share your card', 'Unlocked a new card? Share it to X, TikTok or your friends.'],
           ['palette', 'Light mode + colours', 'Pick a theme and app colour in More.'],
-          ['update', 'Updates', 'BuckMe now tells you when a new version is ready.']
+          ['update', 'Updates', 'Buckly now tells you when a new version is ready.']
         ].map(([i, a, b]) => `<div class="row"><span class="ri">${ic(i)}</span><div class="rt"><div class="t1">${a}</div><div class="t2">${b}</div></div></div>`).join('')}
       </div>
       <div style="height:14px"></div>
@@ -1053,7 +1054,7 @@ const App = (() => {
     const url = URL.createObjectURL(new Blob(['﻿' + Store.exportCSV()], { type: 'text/csv' }));
     const a = document.createElement('a');
     a.href = url;
-    a.download = 'buckme-transactions-' + todayISO() + '.csv';
+    a.download = 'buckly-transactions-' + todayISO() + '.csv';
     document.body.appendChild(a);
     a.click();
     a.remove();
@@ -1213,7 +1214,7 @@ const App = (() => {
     openSheet(`
       ${head('Delete account?')}
       <div class="req-card">${Profiles.avatarHTML(me, 'sm')}<div><div class="t1" style="font-weight:800">${esc(me.name || 'Your account')}</div><div class="t2">${me.username ? '@' + esc(me.username) : ''}</div></div></div>
-      <p class="hint" style="text-align:left;margin:0 0 16px">This deletes your BuckMe account on this ${Flow.isMobile ? 'phone' : 'device'}: transactions, Family Savings, pots, receipts, cards, PIN and profile. It can't be undone. Back up first if you might want it back (receipt photos aren't in backups).</p>
+      <p class="hint" style="text-align:left;margin:0 0 16px">This deletes your Buckly account on this ${Flow.isMobile ? 'phone' : 'device'}: transactions, Family Savings, pots, receipts, cards, PIN and profile. It can't be undone. Back up first if you might want it back (receipt photos aren't in backups).</p>
       <button class="btn btn-g btn-w" data-action="export">Back Up first</button>
       <button class="btn btn-d btn-w" id="go">Delete account</button>`, root => {
       const go = $('#go', root);
@@ -1226,7 +1227,7 @@ const App = (() => {
     const url = URL.createObjectURL(new Blob([Store.exportJSON()], { type: 'application/json' }));
     const a = document.createElement('a');
     a.href = url;
-    a.download = 'buckme-backup-' + todayISO() + '.json';
+    a.download = 'buckly-backup-' + todayISO() + '.json';
     document.body.appendChild(a);
     a.click();
     a.remove();
@@ -1242,7 +1243,7 @@ const App = (() => {
     const r = new FileReader();
     r.onload = () => {
       try { Store.importJSON(r.result); notify('Backup restored'); }
-      catch (e) { notify('That file isn\'t a BuckMe backup'); }
+      catch (e) { notify('That file isn\'t a Buckly backup'); }
     };
     r.readAsText(file);
   });
@@ -1252,7 +1253,7 @@ const App = (() => {
   function notify(msg, action) {
     clearTimeout(notifTimer);
     const act = typeof action === 'function' ? { label: 'Undo', fn: action } : action;
-    notifEl.innerHTML = `<span class="b-logo">b</span><div class="nt"><div class="n1">BuckMe · now</div><div class="n2"></div></div>`;
+    notifEl.innerHTML = `<span class="b-logo">b</span><div class="nt"><div class="n1">Buckly · now</div><div class="n2"></div></div>`;
     notifEl.querySelector('.n2').textContent = msg;
     if (act) {
       const b = document.createElement('button');
@@ -1277,7 +1278,7 @@ const App = (() => {
       case 'kid-pair': openPaste(); break;
       case 'kid-paired': {
         const k = Family.kid();
-        openSheet(`${head('Paired')}<p class="hint" style="text-align:left">This BuckMe is paired with <b>${esc(k.parentName)}</b>${k.parentUser ? ' (@' + esc(k.parentUser) + ')' : ''}. Money, chores and allowance only count when they come from them.</p>
+        openSheet(`${head('Paired')}<p class="hint" style="text-align:left">This Buckly is paired with <b>${esc(k.parentName)}</b>${k.parentUser ? ' (@' + esc(k.parentUser) + ')' : ''}. Money, chores and allowance only count when they come from them.</p>
           <button class="btn btn-g btn-w" data-action="paste-request">Paste a link from ${esc(k.parentName)}</button>`);
         break;
       }
@@ -1442,9 +1443,9 @@ const App = (() => {
       const due = Store.runRepeats();
       if (due) setTimeout(() => notify(due + (due === 1 ? ' repeat was' : ' repeats were') + ' added'), 500);
       // show whats new once (only for people who already used it)
-      if (Store.state.seen < 7) {
+      if (Store.state.seen < 8) {
         const old = Store.state.tx.length > 0;
-        Store.set('seen', 7);
+        Store.set('seen', 8);
         if (old && !code && !fcode && !shortcut) setTimeout(() => { if (sheet.hidden) openWhatsNew(); }, 700);
       }
     };

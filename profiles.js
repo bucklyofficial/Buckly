@@ -1,4 +1,4 @@
-// BuckMe - © 2026 BuckMe. All rights reserved.
+// Buckly - © 2026 Buckly. All rights reserved.
 // profiles (like netflix). every profile has its own money, pin and receipts, all on this device only
 
 // keep the app hidden until we know what to show (landing, setup, login...)
@@ -22,7 +22,7 @@ const Profiles = (() => {
   }
   function save() { try { localStorage.setItem(IDX, JSON.stringify(list)); } catch (e) {} }
 
-  // the first profile uses the old storage spots so anyone who already used BuckMe keeps their stuff
+  // the first profile uses the old storage spots so anyone who already used Buckly keeps their stuff
   function freshMain() {
     let had = false, name = '';
     try {

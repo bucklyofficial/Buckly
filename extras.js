@@ -1,4 +1,4 @@
-// BuckMe - © 2026 BuckMe. All rights reserved.
+// Buckly - © 2026 Buckly. All rights reserved.
 // receipts, share images, wrapped
 
 // receipt photos live in the browsers database, not in backups (they'd make the file huge)
@@ -120,7 +120,7 @@ const Share = (() => {
     logo(c, 90, 90, 84, css('--purple'), '#fff');
     c.fillStyle = '#fff';
     c.font = font(800, 54);
-    c.fillText('BuckMe', 196, 150);
+    c.fillText('Buckly', 196, 150);
     return { cv, c };
   }
 
@@ -128,7 +128,7 @@ const Share = (() => {
     c.fillStyle = '#8e869e';
     c.font = font(600, 32);
     const url = (location.host + location.pathname).replace(/index\.html$/, '').replace(/\/$/, '');
-    c.fillText(url || 'BuckMe', 90, H - 90);
+    c.fillText(url || 'Buckly', 90, H - 90);
   }
 
   function drawCard(c, type, x, y, w) {
@@ -186,7 +186,7 @@ const Share = (() => {
     const { cv, c } = base();
     c.fillStyle = '#fff';
     c.font = font(800, 72);
-    wrap(c, 'My ' + st.label + ' on BuckMe', 90, 320, W - 180, 84);
+    wrap(c, 'My ' + st.label + ' on Buckly', 90, 320, W - 180, 84);
     const rows = [
       ['Top category', st.top ? st.top.label : '—'],
       ['Transactions', String(st.count)],
@@ -232,7 +232,7 @@ const Share = (() => {
 })();
 
 
-// buckme wrapped
+// buckly wrapped
 const Wrapped = (() => {
   let el = null;
   let idx = 0;
@@ -298,7 +298,7 @@ const Wrapped = (() => {
     const chips = [['month', 'This month'], ['last', 'Last month'], ['year', 'This year']]
       .map(([k, l]) => `<button class="w-chip ${k === period ? 'on' : ''}" data-w="period" data-p="${k}">${l}</button>`).join('');
     const out = [];
-    out.push(['w-a', `<div class="w-kick">BuckMe Wrapped</div><div class="w-big">Your ${esc(st.label)}</div><div class="w-sub">Let's see where the bucks went.</div><div class="w-chips">${chips}</div>`]);
+    out.push(['w-a', `<div class="w-kick">Buckly Wrapped</div><div class="w-big">Your ${esc(st.label)}</div><div class="w-sub">Let's see where the bucks went.</div><div class="w-chips">${chips}</div>`]);
     if (!st.count && !st.saved) {
       out.push(['w-c', `<div class="w-big">Nothing here yet</div><div class="w-sub">Add some transactions and come back.</div>`]);
       return out;
@@ -376,7 +376,7 @@ const Wrapped = (() => {
     el = document.createElement('div');
     el.className = 'wrapped';
     el.setAttribute('role', 'dialog');
-    el.setAttribute('aria-label', 'BuckMe Wrapped');
+    el.setAttribute('aria-label', 'Buckly Wrapped');
     document.body.appendChild(el);
     document.body.style.overflow = 'hidden';
     paint();
@@ -403,7 +403,7 @@ const Wrapped = (() => {
         b.disabled = true;
         b.textContent = 'Making image...';
         const blob = await Share.wrappedImage(el._st);
-        await Share.send(blob, 'buckme-wrapped.png', 'My ' + el._st.label + ' on BuckMe');
+        await Share.send(blob, 'buckly-wrapped.png', 'My ' + el._st.label + ' on Buckly');
         if (el) paint();
       }
     });

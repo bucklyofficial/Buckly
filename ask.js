@@ -1,5 +1,5 @@
-// BuckMe - © 2026 BuckMe. All rights reserved.
-// ask buckme: a chat that answers questions about ur money
+// Buckly - © 2026 Buckly. All rights reserved.
+// ask buckly: a chat that answers questions about ur money
 // not real ai, it matches what u type to questions it knows. all on the device
 
 const Ask = (() => {
@@ -134,7 +134,7 @@ const Ask = (() => {
 
     // what can u do
     { test: t => has(t, ['help', 'what can you do', 'what do you do', 'commands', 'questions']), run: () =>
-      ans(`I can tell you:<br>• how much you spent (on food, gas, Spotify, this week, last month...)<br>• where your money went and your biggest spend<br>• your balance and what's coming up in the next 7 days<br>• your next bill or payday<br>• who owes you and who you owe<br>• how your savings and pots are doing<br>• how to use BuckMe stuff, like requests or app lock<br><br>Type it however you want, typos are fine.`) },
+      ans(`I can tell you:<br>• how much you spent (on food, gas, Spotify, this week, last month...)<br>• where your money went and your biggest spend<br>• your balance and what's coming up in the next 7 days<br>• your next bill or payday<br>• who owes you and who you owe<br>• how your savings and pots are doing<br>• how to use Buckly stuff, like requests or app lock<br><br>Type it however you want, typos are fine.`) },
 
     // how-to questions
     { test: t => / how (do|can|to) | how i /.test(t), run: howTo },
@@ -187,7 +187,7 @@ const Ask = (() => {
       if (s.target) {
         const next = Store.nextMilestone();
         h += ` of ${money(s.target)} (${Math.floor(Math.min(100, s.savings / s.target * 100))}%).`;
-        h += next ? `<br>${b(money(next.left))} more to reach ${esc(next.name)} and unlock the ${CARDS[next.card].name} card.` : '<br>Every goal hit. BuckMe Premium 👑';
+        h += next ? `<br>${b(money(next.left))} more to reach ${esc(next.name)} and unlock the ${CARDS[next.card].name} card.` : '<br>Every goal hit. Buckly Premium 👑';
       } else h += '. No goal set yet.';
       if (s.pots.length) h += '<br><br>Pots:<br>' + s.pots.map(p => `• ${esc(p.name)}: ${b(money(p.saved))}${p.target ? ' of ' + money(p.target) : ''}`).join('<br>');
       return ans(h, [{ label: 'Buck Yourself', action: 'buck' }, { label: 'Savings', href: '#savings' }]);
@@ -232,7 +232,7 @@ const Ask = (() => {
       if (!total) return ans(`No spending ${p.label}.`);
       const rows = Object.entries(by).sort((a, c) => c[1] - a[1]).slice(0, 5)
         .map(([c, a]) => `• ${catInfo('out', c).label}: ${b(money(a))} (${Math.round(a / total * 100)}%)`).join('<br>');
-      return ans(`You spent ${b(money(total))} ${p.label}:<br>${rows}`, [{ label: 'BuckMe Wrapped', action: 'wrapped' }]);
+      return ans(`You spent ${b(money(total))} ${p.label}:<br>${rows}`, [{ label: 'Buckly Wrapped', action: 'wrapped' }]);
     } },
 
     // paid a person
@@ -308,16 +308,17 @@ const Ask = (() => {
 
   function howTo(t) {
     const H = [
+      [['buckme', 'buck me', 'new name', 'rename', 'renamed', 'name change'], 'BuckMe is now Buckly! Same app, new name. All your money, savings, profiles and settings are exactly where you left them.'],
       [['request', 'link', 'pay me back', 'owe me'], 'To request money: Pay Someone, turn on "They\'ll pay me back", tap Pay, then tap Request on the notification. Send the link in a text or DM.'],
       [['lock', 'pin', 'face id', 'faceid', 'fingerprint', 'password'], 'Go to More, then App lock, and set a 4 digit PIN. You can turn on Face ID or fingerprint after.'],
-      [['install', 'home screen', 'download', 'app'], 'More, then Install BuckMe. On iPhone: Safari, Share, Add to Home Screen.'],
+      [['install', 'home screen', 'download', 'app'], 'More, then Install Buckly. On iPhone: Safari, Share, Add to Home Screen.'],
       [['backup', 'back up', 'restore', 'move', 'new phone', 'transfer'], 'More, then Back Up downloads a file. On your other device, More, then Restore and pick that file.'],
       [['buck yourself', 'save', 'savings'], 'Tap Buck Yourself on Home. It moves money from Checking into Family Savings, and hitting goals unlocks new cards.'],
       [['pot', 'pots'], 'Savings tab, then New pot. Give it a name and an optional goal.'],
       [['theme', 'colour', 'color', 'light mode', 'dark mode'], 'More, then Look. Pick Dark, Light or Match device, and an app colour.'],
       [['delete', 'remove', 'undo', 'edit', 'change'], 'Tap any transaction to edit or delete it. Deleting shows an Undo button for a few seconds.'],
       [['repeat', 'bill', 'subscription', 'paycheck'], 'More, then Repeats, then Add a repeat. It adds itself when it\'s due.'],
-      [['wrapped'], 'Tap BuckMe Wrapped on Home.'],
+      [['wrapped'], 'Tap Buckly Wrapped on Home.'],
       [['receipt', 'photo', 'picture'], 'When you Spend or Pay Someone, tap Add receipt photo.'],
       [['export', 'spreadsheet', 'excel', 'csv'], 'More, then Export to spreadsheet.']
     ];
@@ -348,11 +349,11 @@ const Ask = (() => {
 
   function open(openSheet, onAction) {
     if (!log.length) {
-      log.push(bubble('bot', `Hey${Store.state.name ? ' ' + esc(Store.state.name) : ''}! I'm BuckMe. Ask me anything about your money, or tap a question.`));
+      log.push(bubble('bot', `Hey${Store.state.name ? ' ' + esc(Store.state.name) : ''}! I'm Buckly. Ask me anything about your money, or tap a question.`));
     }
     openSheet(`
       <div class="grab"></div>
-      <div class="sh"><h2>Ask BuckMe</h2><button class="x" data-action="close" aria-label="Close">✕</button></div>
+      <div class="sh"><h2>Ask Buckly</h2><button class="x" data-action="close" aria-label="Close">✕</button></div>
       <div class="chat" id="chat">${log.join('')}</div>
       <div class="chat-chips" id="chips">${CHIPS.map(c => `<button data-ask="${c}">${c}</button>`).join('')}</div>
       <form class="chat-in" id="chatF" autocomplete="off">

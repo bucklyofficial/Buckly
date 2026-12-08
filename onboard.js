@@ -1,4 +1,4 @@
-// BuckMe - © 2026 BuckMe. All rights reserved.
+// Buckly - © 2026 Buckly. All rights reserved.
 // landing page, install gate, first time setup, login, profiles
 
 const Flow = (() => {
@@ -69,7 +69,7 @@ const Flow = (() => {
         ${Profiles.avatarHTML(me, 'big')}
         <div class="pin-title">Welcome back${me.name ? ', ' + esc(me.name) : ''}</div>
         ${me.username ? `<div class="pin-sub">@${esc(me.username)}</div>` : ''}
-        <button class="btn btn-p btn-w wel-go" id="welGo">Open BuckMe</button>
+        <button class="btn btn-p btn-w wel-go" id="welGo">Open Buckly</button>
         ${Profiles.all().length > 1 ? '<button class="pin-forgot" id="welSw">Switch profile</button>' : ''}
       </div>`);
     const go = () => { document.removeEventListener('keydown', key); el.remove(); done(); };
@@ -86,7 +86,7 @@ const Flow = (() => {
     const me = Profiles.current();
     const el = overlay('lock-screen', `
       <div class="lock-in picker">
-        <div class="pin-title" style="font-size:24px;margin-bottom:22px">Who's using BuckMe?</div>
+        <div class="pin-title" style="font-size:24px;margin-bottom:22px">Who's using Buckly?</div>
         <div class="pick-grid">
           ${Profiles.all().map(p => `<button class="pick" data-id="${esc(p.id)}">${Profiles.avatarHTML(p, 'mid')}
             <span class="pick-n">${esc(p.name || 'New profile')}</span>${p.kind === 'kid' ? '<span class="pick-k">Kid</span>' : ''}${Profiles.hasPin(p) ? '<span class="pick-l">🔒</span>' : ''}</button>`).join('')}
@@ -225,7 +225,7 @@ const Flow = (() => {
     const me = Profiles.current();
     App.openSheet(`
       <div class="grab"></div><div class="sh"><h2>Profiles</h2><button class="x" data-action="close" aria-label="Close">✕</button></div>
-      <p class="hint" style="margin:0 0 14px;text-align:left">Everyone sharing this device can have their own BuckMe with their own money and PIN.</p>
+      <p class="hint" style="margin:0 0 14px;text-align:left">Everyone sharing this device can have their own Buckly with their own money and PIN.</p>
       <div class="list sheet-list">
         ${Profiles.all().map(p => `
           <div class="prof-row">
@@ -307,7 +307,7 @@ const Setup = (() => {
       case 'welcome':
         html = `<div class="ob-hero">
           <span class="b-logo huge">b</span>
-          <div class="ob-title">Welcome to BuckMe</div>
+          <div class="ob-title">Welcome to Buckly</div>
           <div class="ob-sub">Let's set up your account. It takes a minute, and everything stays on this ${Flow.isMobile ? 'phone' : 'device'}. No email, no sign up.</div>
           ${Legal.checkboxHTML()}
           <button class="btn btn-p btn-w ob-next" data-ob="next" id="obStart" ${draft.agree ? '' : 'disabled'}>Get started</button>
@@ -315,7 +315,7 @@ const Setup = (() => {
         </div>`;
         break;
       case 'who':
-        html = `${head('Who\'s this BuckMe for?')}
+        html = `${head('Who\'s this Buckly for?')}
           <button class="who ${!kid ? 'on' : ''}" data-who="adult"><span class="who-i">🧑</span><div><div class="t1">Me</div><div class="t2">Track my own money</div></div></button>
           <button class="who ${kid ? 'on' : ''}" data-who="kid"><span class="who-i">🧒</span><div><div class="t1">A kid</div><div class="t2">Kid mode: learn to earn and save. Only a parent can add money.</div></div></button>
           <button class="btn btn-p btn-w ob-next" data-ob="next">Continue</button>`;
@@ -369,7 +369,7 @@ const Setup = (() => {
             <div class="ob-ok">✓ Paired with ${esc(draft.pair.pn || 'parent')}</div>
             <button class="btn btn-p btn-w ob-next" data-ob="next">Continue</button>`
           : `<ol class="get-steps small" style="margin:0 0 16px">
-              <li><span class="gs-n">1</span><div><b>Parent:</b> in your BuckMe go to More, then <b>Your kids</b>, then <b>Add a kid</b></div></li>
+              <li><span class="gs-n">1</span><div><b>Parent:</b> in your Buckly go to More, then <b>Your kids</b>, then <b>Add a kid</b></div></li>
               <li><span class="gs-n">2</span><div>Send the pairing link to this phone</div></li>
               <li><span class="gs-n">3</span><div>Copy it and paste it here</div></li>
             </ol>
@@ -380,7 +380,7 @@ const Setup = (() => {
             <button class="land-skip" data-ob="next">Pair later</button>`)}`;
         break;
       case 'lock':
-        html = `${head(kid ? 'Lock it?' : 'Lock it?', kid ? 'Your own PIN to open BuckMe (different from the Parent PIN). Optional.' : 'Set a PIN so nobody else can open your BuckMe. Optional.')}
+        html = `${head(kid ? 'Lock it?' : 'Lock it?', kid ? 'Your own PIN to open Buckly (different from the Parent PIN). Optional.' : 'Set a PIN so nobody else can open your Buckly. Optional.')}
           ${Lock.isOn() ? `<div class="ob-ok">✓ PIN set</div><div id="obBio"></div>
             <button class="btn btn-p btn-w ob-next" data-ob="next">Continue</button>
             <button class="btn btn-g btn-w" data-ob="nopin">Remove PIN</button>`
@@ -390,9 +390,9 @@ const Setup = (() => {
         html = `<div class="ob-hero">
           <div class="confetti">${Array.from({ length: 28 }, (_, i) => `<i style="left:${(i * 37) % 100}%;animation-delay:${(i % 7) * 0.12}s;background:${['#8b3dff', '#ff3d8b', '#ffc23d', '#12c2ad', '#3d7bff'][i % 5]}"></i>`).join('')}</div>
           <div class="ob-title">You're all set${draft.name ? ', ' + esc(draft.name.trim()) : ''}! 🎉</div>
-          <div class="ob-sub">${kid ? 'Here\'s your BuckMe Junior card. Do chores, save up and unlock new cards!' : 'Here\'s your card.'}</div>
+          <div class="ob-sub">${kid ? 'Here\'s your Buckly Junior card. Do chores, save up and unlock new cards!' : 'Here\'s your card.'}</div>
           <div class="ob-card">${cardHTML(Store.state.card)}</div>
-          <button class="btn btn-p btn-w ob-next" data-ob="finish">Open BuckMe</button>
+          <button class="btn btn-p btn-w ob-next" data-ob="finish">Open Buckly</button>
         </div>`;
     }
     el.innerHTML = `<div class="ob-in">${html}</div>`;
@@ -575,7 +575,7 @@ const Setup = (() => {
     el.remove();
     el = null;
     Flow.done();
-    App.notify('Welcome to BuckMe, ' + name + ' 💜');
+    App.notify('Welcome to Buckly, ' + name + ' 💜');
   }
 
   return { show };
@@ -589,7 +589,7 @@ const Landing = (() => {
   function phoneMock() {
     return `<div class="mock">
       <div class="mock-in">
-        <div class="mock-top"><span class="b-logo">b</span><b>BuckMe</b></div>
+        <div class="mock-top"><span class="b-logo">b</span><b>Buckly</b></div>
         <div class="card"><div class="card-top"><span class="b-logo">b</span><span class="card-tier">Standard Checking</span></div>
           <div class="card-bal"><div class="label">Checking Account</div><div class="num">$2,450.00</div></div>
           <div class="card-bot"><span>ALEX</span><span>•••• 4471</span></div></div>
@@ -609,21 +609,22 @@ const Landing = (() => {
     ['cal', 'Next 7 days', 'See what\'s coming and what you\'ll have left before payday.'],
     ['chart', 'Budget alerts', 'A heads up at 80% of your budget, and another if you go over.'],
     ['cam', 'Receipt photos', 'Snap a receipt and keep it with the purchase.'],
-    ['share', 'Request money', 'Send a link. It lands in their BuckMe. They tap I paid, you\'re notified.'],
+    ['share', 'Request money', 'Send a link. It lands in their Buckly. They tap I paid, you\'re notified.'],
     ['owe', 'Who owes who', 'Track what friends owe you and what you owe them.'],
-    ['gift', 'BuckMe Wrapped', 'Your month or year in money, as swipeable cards.'],
-    ['chat', 'Ask BuckMe', 'Ask anything about your money in plain words.'],
+    ['gift', 'Buckly Wrapped', 'Your month or year in money, as swipeable cards.'],
+    ['chat', 'Ask Buckly', 'Ask anything about your money in plain words.'],
     ['sheet', 'Export anytime', 'Download everything as a spreadsheet for Excel or Google Sheets.'],
     ['palette', 'Make it yours', 'Dark or light mode, six app colours and unlockable card designs.']
   ];
 
   const FAQ = [
-    ['Is BuckMe a bank?', 'No. BuckMe is a money tracking app. It doesn\'t hold, move or store real money. You add what comes in and goes out, and BuckMe keeps score, plans ahead and helps you save.'],
+    ['Wasn\'t this called BuckMe?', 'Yes! BuckMe is now Buckly. Same app, same features, new name. If you already use it, everything you saved is still there. Nothing to do.'],
+    ['Is Buckly a bank?', 'No. Buckly is a money tracking app. It doesn\'t hold, move or store real money. You add what comes in and goes out, and Buckly keeps score, plans ahead and helps you save.'],
     ['Is it really free?', 'Yes. No subscriptions, no ads and nothing to unlock with a credit card.'],
     ['Where is my data stored?', 'Only on your device. There\'s no account server, so nothing you enter is uploaded, shared or sold. You can download a backup any time.'],
     ['Does it work on iPhone, Android and PC?', 'Yes. Install it to your home screen on iPhone or Android, or use it on any computer. It works offline once installed.'],
     ['Can my kids use it?', 'Yes. Kid mode lets kids track chores, allowance and savings, while only a parent can add money, either on the same device with a Parent PIN or from the parent\'s own phone.'],
-    ['What happens if I get a new phone?', 'Use Back Up in BuckMe to download a backup file, then Restore it on your new phone.']
+    ['What happens if I get a new phone?', 'Use Back Up in Buckly to download a backup file, then Restore it on your new phone.']
   ];
 
   // phone browser = install first. pc or already installed = just make an account
@@ -633,7 +634,7 @@ const Landing = (() => {
     if (!needInstall()) {
       return `<div class="get-box">
         <div class="get-t">Create your account</div>
-        <p>${Flow.isMobile ? 'Takes about a minute.' : 'BuckMe works right here on your computer. Or open this page on your phone to install it there.'} No email needed.</p>
+        <p>${Flow.isMobile ? 'Takes about a minute.' : 'Buckly works right here on your computer. Or open this page on your phone to install it there.'} No email needed.</p>
         <button class="btn btn-p btn-w" data-land="open">Create account</button>
       </div>`;
     }
@@ -646,22 +647,22 @@ const Landing = (() => {
     }
     if (Flow.isIOS) {
       return `<div class="get-box">
-        <div class="get-t">Add BuckMe to your Home Screen</div>
+        <div class="get-t">Add Buckly to your Home Screen</div>
         <ol class="get-steps">
           <li><span class="gs-n">1</span><div>Tap the <b>Share</b> button <span class="ios-share">${ic('share')}</span> at the bottom of Safari</div></li>
           <li><span class="gs-n">2</span><div>Scroll down and tap <b>Add to Home Screen</b> <span class="ios-add">＋</span></div></li>
-          <li><span class="gs-n">3</span><div>Tap <b>Add</b>, then open <b>BuckMe</b> from your Home Screen</div></li>
+          <li><span class="gs-n">3</span><div>Tap <b>Add</b>, then open <b>Buckly</b> from your Home Screen</div></li>
         </ol>
       </div>`;
     }
     return `<div class="get-box">
-      <div class="get-t">Install BuckMe</div>
+      <div class="get-t">Install Buckly</div>
       <p>Installs like a normal app, no app store needed.</p>
-      <button class="btn btn-p btn-w" data-land="install">Install BuckMe</button>
+      <button class="btn btn-p btn-w" data-land="install">Install Buckly</button>
       <ol class="get-steps small" id="manualSteps" hidden>
         <li><span class="gs-n">1</span><div>Tap the <b>⋮</b> menu in your browser</div></li>
         <li><span class="gs-n">2</span><div>Tap <b>Install app</b> or <b>Add to Home screen</b></div></li>
-        <li><span class="gs-n">3</span><div>Open <b>BuckMe</b> from your home screen</div></li>
+        <li><span class="gs-n">3</span><div>Open <b>Buckly</b> from your home screen</div></li>
       </ol>
     </div>`;
   }
@@ -672,21 +673,21 @@ const Landing = (() => {
   function show() {
     document.documentElement.classList.add('locked');
     const ctaAct = needInstall() ? 'get' : 'open';
-    const ctaTxt = needInstall() ? 'Get BuckMe' : 'Create account';
+    const ctaTxt = needInstall() ? 'Get Buckly' : 'Create account';
     const el = document.createElement('div');
     el.className = 'landing';
     el.innerHTML = `
       <header class="land-nav">
-        <div class="brand"><span class="b-logo">b</span><span class="brand-name">BuckMe</span></div>
+        <div class="brand"><span class="b-logo">b</span><span class="brand-name">Buckly</span></div>
         <nav class="lp-links"><a data-go="features">Features</a><a data-go="families">Families</a><a data-go="privacy">Privacy</a><a data-go="faq">FAQ</a></nav>
         <button class="btn btn-p land-cta" data-land="${ctaAct}">${needInstall() ? 'Get the app' : 'Create account'}</button>
       </header>
 
       <section class="land-hero">
         <div class="land-copy">
-          <div class="lp-pill"><span>New</span>Kid mode is here</div>
+          <div class="lp-pill"><span>New</span>BuckMe is now Buckly</div>
           <h1 class="land-h1">Spend smarter.<br><span>Save harder.</span></h1>
-          <p class="land-p">BuckMe is the free money app that makes saving feel like a game. Track every buck, grow your Family Savings, unlock new cards and teach your kids to save. No sign-up needed.</p>
+          <p class="land-p">Buckly is the free money app that makes saving feel like a game. Track every buck, grow your Family Savings, unlock new cards and teach your kids to save. No sign-up needed.</p>
           <div class="land-btns">
             <button class="btn btn-p" data-land="${ctaAct}">${ctaTxt}</button>
             <button class="btn btn-g" data-go="features">See features</button>
@@ -715,7 +716,7 @@ const Landing = (() => {
 
       <section class="lp-sec lp-split rev">
         <div class="lp-copy">
-          <div class="lp-kick">Ask BuckMe</div>
+          <div class="lp-kick">Ask Buckly</div>
           <h2>Just ask.</h2>
           <p>"How much did I spend on food?" "Who owes me?" "Will I be broke before payday?" Ask in your own words, typos and all, and get a straight answer.</p>
           ${bullets(['Spending by category, person or date', 'Bills and paydays coming up', 'Savings, budget and who owes who'])}
@@ -732,7 +733,7 @@ const Landing = (() => {
         <div class="lp-copy">
           <div class="lp-kick">Plan ahead</div>
           <h2>Know what's coming.</h2>
-          <p>Add your bills and paycheck once. BuckMe adds them when they're due, shows your next 7 days, and warns you before you go over budget.</p>
+          <p>Add your bills and paycheck once. Buckly adds them when they're due, shows your next 7 days, and warns you before you go over budget.</p>
           ${bullets(['Weekly, every 2 weeks or monthly', 'Low balance warnings', 'Budget alerts at 80% and 100%'])}
         </div>
         <div class="lp-vis"><div class="lp-panel">
@@ -748,7 +749,7 @@ const Landing = (() => {
         <div class="lp-copy">
           <div class="lp-kick">Request money</div>
           <h2>Split it. Send a link.</h2>
-          <p>Paid for pizza? Send a request link. It shows up in their BuckMe, and when they pay you back they send one back. No awkward reminders.</p>
+          <p>Paid for pizza? Send a request link. It shows up in their Buckly, and when they pay you back they send one back. No awkward reminders.</p>
           ${bullets(['Works over text, DMs or anything', 'Tracks who owes you and who you owe', 'Nothing to sign up for'])}
         </div>
         <div class="lp-vis"><div class="lp-req">
@@ -765,9 +766,9 @@ const Landing = (() => {
 
       <section class="lp-sec lp-split lp-fam" id="families">
         <div class="lp-copy">
-          <div class="lp-kick">BuckMe for families</div>
+          <div class="lp-kick">Buckly for families</div>
           <h2>Teach them to earn, save and spend smart.</h2>
-          <p>Kid mode turns BuckMe into a first money app. Parents stay in control of the money, kids learn by doing.</p>
+          <p>Kid mode turns Buckly into a first money app. Parents stay in control of the money, kids learn by doing.</p>
           ${bullets(['Chores with prices, approved by you', 'Allowance on autopilot', 'Parent match to reward saving', 'Kids can\'t add money themselves', 'Money links from you can\'t be faked', 'Badges and bite-size money tips'])}
         </div>
         <div class="lp-vis"><div class="lp-panel">
@@ -781,12 +782,12 @@ const Landing = (() => {
 
       <section class="lp-sec lp-priv" id="privacy">
         <div class="lp-head"><div class="lp-kick">Privacy</div><h2>Your money is nobody else's business.</h2>
-          <p>BuckMe has no account server. What you enter stays on your device, full stop.</p></div>
+          <p>Buckly has no account server. What you enter stays on your device, full stop.</p></div>
         <div class="lp-priv-grid">
           ${[['shield', 'No account, no email', 'Make a profile in a minute. We never ask for your email or phone number.'],
              ['phone', 'Stays on your device', 'Nothing is uploaded, shared or sold. There\'s nothing to leak.'],
              ['lock', 'App lock', 'PIN, Face ID or fingerprint, and it locks again when you leave.'],
-             ['owe', 'Profiles', 'Everyone sharing a device gets their own BuckMe and PIN.'],
+             ['owe', 'Profiles', 'Everyone sharing a device gets their own Buckly and PIN.'],
              ['save', 'Your backup, your call', 'Download a backup or a spreadsheet whenever you want.'],
              ['star', 'No ads, ever', 'No ad trackers, no selling your habits.']]
             .map(([i, t, d]) => `<div class="feat"><span class="ri">${ic(i)}</span><div class="t1">${t}</div><div class="t2">${d}</div></div>`).join('')}
@@ -796,7 +797,7 @@ const Landing = (() => {
       <section class="lp-sec">
         <div class="lp-head"><div class="lp-kick">Get started</div><h2>Up and running in a minute.</h2></div>
         <div class="lp-steps">
-          <div><span class="gs-n">1</span><b>Get the app</b><p>Add BuckMe to your home screen, or open it on your computer.</p></div>
+          <div><span class="gs-n">1</span><b>Get the app</b><p>Add Buckly to your home screen, or open it on your computer.</p></div>
           <div><span class="gs-n">2</span><b>Make your profile</b><p>Name, @username and a picture. No email, no password to forget.</p></div>
           <div><span class="gs-n">3</span><b>Start bucking</b><p>Add what you have, set a goal and Buck Yourself.</p></div>
         </div>
@@ -819,16 +820,16 @@ const Landing = (() => {
 
       <footer class="lp-foot">
         <div class="lp-foot-top">
-          <div><div class="brand"><span class="b-logo">b</span><span class="brand-name">BuckMe</span></div><p>Spend smarter. Save harder.</p></div>
+          <div><div class="brand"><span class="b-logo">b</span><span class="brand-name">Buckly</span></div><p>Spend smarter. Save harder.</p></div>
           <div class="lp-foot-cols">
             <div><b>Product</b><a data-go="features">Features</a><a data-go="families">Families</a><a data-go="privacy">Privacy</a><a data-go="faq">FAQ</a></div>
             <div><b>Legal</b><a data-legal="terms">Terms of Use</a><a data-legal="privacy">Privacy Policy</a><a data-legal="licenses">Licenses</a></div>
-            <div><b>Follow</b><a href="https://x.com/BuckMeOfficial" target="_blank" rel="noopener">X · @BuckMeOfficial</a></div>
+            <div><b>Follow</b><a href="https://x.com/BucklyOfficial" target="_blank" rel="noopener">X · @BucklyOfficial</a></div>
           </div>
         </div>
         <div class="lp-foot-bot">
-          <span>© 2026 BuckMe. All rights reserved. · <a data-legal="terms">Terms</a> · <a data-legal="privacy">Privacy</a></span>
-          <span>BuckMe is a money tracking app, not a bank. It doesn't hold or move real money.</span>
+          <span>© 2026 Buckly. All rights reserved. · <a data-legal="terms">Terms</a> · <a data-legal="privacy">Privacy</a></span>
+          <span>Buckly is a money tracking app, not a bank. It doesn't hold or move real money.</span>
         </div>
       </footer>`;
     document.body.appendChild(el);

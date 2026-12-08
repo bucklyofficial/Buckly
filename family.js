@@ -1,4 +1,4 @@
-// BuckMe - © 2026 BuckMe. All rights reserved.
+// Buckly - © 2026 Buckly. All rights reserved.
 // kid mode: parents give money, kids learn to earn + save
 // same device = parent PIN. kid's own phone = paired with the parent, money comes in signed links kids cant fake
 
@@ -72,7 +72,7 @@ const Family = (() => {
   // ask for the parent pin, then run fn
   function parentGate(fn, why) {
     if (!isKid()) { fn(); return; }
-    if (mode() !== 'device') { App.notify('Only your parent can do that, from their BuckMe'); return; }
+    if (mode() !== 'device') { App.notify('Only your parent can do that, from their Buckly'); return; }
     App.openSheet(`
       <div class="grab"></div><div class="sh"><h2>Parent PIN</h2><button class="x" data-action="close" aria-label="Close">✕</button></div>
       <div class="sheet-pad" id="ppad"></div>`, root => {
@@ -231,7 +231,7 @@ const Family = (() => {
         if (mode() === 'paired' && k.kidId) {
           const url = await makeLink({ t: 'ask', k: k.kidId, kn: S().name, id: ask.id, a, n: note });
           App.closeSheet();
-          App.shareLink(url, `${S().name} is asking for ${mText(a)}${note ? ' for ' + note : ''} on BuckMe:`);
+          App.shareLink(url, `${S().name} is asking for ${mText(a)}${note ? ' for ' + note : ''} on Buckly:`);
         } else {
           App.closeSheet();
           App.notify('Asked! A parent can approve it in Parent controls');
@@ -251,7 +251,7 @@ const Family = (() => {
     App.cheer('send');
     if (mode() === 'paired' && k.kidId) {
       const url = await makeLink({ t: 'done', k: k.kidId, kn: S().name, id: c.id, n: c.n, a: c.a });
-      App.shareLink(url, `${S().name} finished "${c.n}" (${mText(c.a)}) on BuckMe:`);
+      App.shareLink(url, `${S().name} finished "${c.n}" (${mText(c.a)}) on Buckly:`);
     } else {
       App.notify('Nice! A parent can approve it in Parent controls');
     }
@@ -434,7 +434,7 @@ const Family = (() => {
     }
     if (action === 'pp-off') {
       App.openSheet(`<div class="grab"></div><div class="sh"><h2>Turn off kid mode?</h2><button class="x" data-action="close" aria-label="Close">✕</button></div>
-        <p class="hint" style="text-align:left">This profile becomes a normal BuckMe. Their money and savings stay.</p>
+        <p class="hint" style="text-align:left">This profile becomes a normal Buckly. Their money and savings stay.</p>
         <button class="btn btn-d btn-w" id="offK">Turn off kid mode</button>`, root => {
         root.querySelector('#offK').addEventListener('click', () => {
           Store.set('kid', null);
@@ -461,7 +461,7 @@ const Family = (() => {
     const kids = (P() && P().kids) || [];
     App.openSheet(`
       <div class="grab"></div><div class="sh"><h2>Your kids</h2><button class="x" data-action="close" aria-label="Close">✕</button></div>
-      <p class="hint" style="text-align:left;margin:0 0 14px">For kids with their own phone. You send their money from here, and their BuckMe only accepts money from you.</p>
+      <p class="hint" style="text-align:left;margin:0 0 14px">For kids with their own phone. You send their money from here, and their Buckly only accepts money from you.</p>
       ${kids.length ? `<div class="list sheet-list">${kids.map(k => `
         <button class="row" data-kid="${esc(k.id)}"><span class="ri">${ic('user')}</span><div class="rt"><div class="t1">${esc(k.name)}</div>
           <div class="t2">${k.al ? 'Allowance ' + money(k.al.a) + ' · next ' + dayLabel(k.al.nx) : 'No allowance set'}</div></div>${CHEV}</button>`).join('')}</div><div style="height:12px"></div>` : ''}
@@ -498,14 +498,14 @@ const Family = (() => {
     App.openSheet(`
       <div class="grab"></div><div class="sh"><h2>Pair ${esc(k.name)}'s phone</h2><button class="x" data-action="close" aria-label="Close">✕</button></div>
       <ol class="get-steps small" style="margin:0 0 18px">
-        <li><span class="gs-n">1</span><div>${esc(k.name)} installs BuckMe and makes a <b>Kid profile</b></div></li>
+        <li><span class="gs-n">1</span><div>${esc(k.name)} installs Buckly and makes a <b>Kid profile</b></div></li>
         <li><span class="gs-n">2</span><div>Send them this pairing link</div></li>
         <li><span class="gs-n">3</span><div>They open it (or paste it in setup). Done!</div></li>
       </ol>
       <button class="btn btn-p btn-w" id="shP">${ic('share')}Share pairing link</button>
       <button class="btn btn-g btn-w" id="cpP">Copy link</button>
       <button class="btn btn-g btn-w" data-kid-open="${esc(k.id)}">Set up chores and allowance</button>`, root => {
-      root.querySelector('#shP').addEventListener('click', () => App.shareLink(url, `Pair your BuckMe with ${S().name || 'me'}:`));
+      root.querySelector('#shP').addEventListener('click', () => App.shareLink(url, `Pair your Buckly with ${S().name || 'me'}:`));
       root.querySelector('#cpP').addEventListener('click', async () => { try { await App.copyText(url); App.notify('Pairing link copied'); } catch (e) { App.notify('Couldn\'t copy'); } });
       root.querySelector('[data-kid-open]').addEventListener('click', () => openKid(k.id));
     });
@@ -553,11 +553,11 @@ const Family = (() => {
     const url = await makeLink({ t: 'setup', k: k.id, ch: k.chores.map(({ id, n, a }) => ({ id, n, a })), m: k.m || { p: 0, c: 0 }, al: k.al, c: S().currency, ts: Date.now() }, P().priv);
     App.openSheet(`
       <div class="grab"></div><div class="sh"><h2>Send to ${esc(k.name)}</h2><button class="x" data-action="close" aria-label="Close">✕</button></div>
-      <p class="hint" style="text-align:left;margin:0 0 16px">Send this link so ${esc(k.name)}'s BuckMe gets the new chores, allowance and match.</p>
+      <p class="hint" style="text-align:left;margin:0 0 16px">Send this link so ${esc(k.name)}'s Buckly gets the new chores, allowance and match.</p>
       <button class="btn btn-p btn-w" id="sh">${ic('share')}Share settings link</button>
       <button class="btn btn-g btn-w" id="cp">Copy link</button>
       <button class="btn btn-g btn-w" id="bk">Back to ${esc(k.name)}</button>`, root => {
-      root.querySelector('#sh').addEventListener('click', () => App.shareLink(url, `Your BuckMe chores and allowance from ${S().name || 'your parent'}:`));
+      root.querySelector('#sh').addEventListener('click', () => App.shareLink(url, `Your Buckly chores and allowance from ${S().name || 'your parent'}:`));
       root.querySelector('#cp').addEventListener('click', async () => { try { await App.copyText(url); App.notify('Link copied'); } catch (e) {} });
       root.querySelector('#bk').addEventListener('click', () => openKid(k.id));
     });
@@ -593,10 +593,10 @@ const Family = (() => {
     App.openSheet(`
       <div class="grab"></div><div class="sh"><h2>Send to ${esc(k.name)}</h2><button class="x" data-action="close" aria-label="Close">✕</button></div>
       <div class="req-card"><span class="b-logo">b</span><div><div class="t2">${KIND[kind]} for ${esc(k.name)}</div><div class="num big-n">${money(a)}</div><div class="t2">${esc(note || '')}</div></div></div>
-      <p class="hint" style="text-align:left;margin:0 0 14px">This link is locked to you. ${esc(k.name)}'s BuckMe will only accept it once.</p>
+      <p class="hint" style="text-align:left;margin:0 0 14px">This link is locked to you. ${esc(k.name)}'s Buckly will only accept it once.</p>
       <button class="btn btn-p btn-w" id="sh">${ic('share')}Send link to ${esc(k.name)}</button>
       <button class="btn btn-g btn-w" id="cp">Copy link</button>`, root => {
-      root.querySelector('#sh').addEventListener('click', () => App.shareLink(url, `${S().name || 'Your parent'} sent you ${mText(a)} on BuckMe 🎉`));
+      root.querySelector('#sh').addEventListener('click', () => App.shareLink(url, `${S().name || 'Your parent'} sent you ${mText(a)} on Buckly 🎉`));
       root.querySelector('#cp').addEventListener('click', async () => { try { await App.copyText(url); App.notify('Link copied'); } catch (e) {} });
     });
   }
@@ -616,7 +616,7 @@ const Family = (() => {
     if (x.t === 'pair') {
       if (!isKid()) {
         App.openSheet(`<div class="grab"></div><div class="sh"><h2>Pairing link</h2><button class="x" data-action="close" aria-label="Close">✕</button></div>
-          <p class="hint" style="text-align:left">This link is for <b>${esc(x.kn || 'a kid')}'s</b> BuckMe. Open it on their phone, in a Kid profile.</p>
+          <p class="hint" style="text-align:left">This link is for <b>${esc(x.kn || 'a kid')}'s</b> Buckly. Open it on their phone, in a Kid profile.</p>
           <button class="btn btn-g btn-w" data-action="close">OK</button>`);
         return;
       }
@@ -625,9 +625,9 @@ const Family = (() => {
     }
 
     if (x.t === 'money' || x.t === 'setup') {
-      if (!isKid()) { App.notify('That link is for a kid\'s BuckMe'); return; }
+      if (!isKid()) { App.notify('That link is for a kid\'s Buckly'); return; }
       const k = kid();
-      if (!k.pk || k.kidId !== x.k) { App.notify('This BuckMe isn\'t paired with whoever sent that. Pair first.'); return; }
+      if (!k.pk || k.kidId !== x.k) { App.notify('This Buckly isn\'t paired with whoever sent that. Pair first.'); return; }
       if (!(await verify(k.pk, p.raw, p.sig))) { App.notify('That link isn\'t real. It wasn\'t signed by your parent.'); return; }
       if (x.t === 'setup') {
         if (x.ts && k.setupTs && x.ts <= k.setupTs) { App.notify('You already have these settings'); return; }
@@ -657,7 +657,7 @@ const Family = (() => {
 
     if (x.t === 'ask' || x.t === 'done') {
       const k = findKid(x.k);
-      if (!k) { App.notify('That\'s from a kid who isn\'t added in your BuckMe. Add them in More, then Your kids.'); return; }
+      if (!k) { App.notify('That\'s from a kid who isn\'t added in your Buckly. Add them in More, then Your kids.'); return; }
       const what = x.t === 'ask' ? `${esc(x.kn || k.name)} is asking for` : `${esc(x.kn || k.name)} finished a chore`;
       App.openSheet(`<div class="grab"></div><div class="sh"><h2>${x.t === 'ask' ? 'Money ask' : 'Chore done'}</h2><button class="x" data-action="close" aria-label="Close">✕</button></div>
         <div class="req-card"><span class="av" style="background:var(--purple)">${esc((k.name || '?')[0])}</span>
@@ -684,7 +684,7 @@ const Family = (() => {
     return true;
   }
 
-  // what to show on the iphone/android "open in BuckMe" page
+  // what to show on the iphone/android "open in Buckly" page
   function peek(code) {
     const p = parse(code);
     if (!p) return null;

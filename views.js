@@ -1,4 +1,4 @@
-// BuckMe - © 2026 BuckMe. All rights reserved.
+// Buckly - © 2026 Buckly. All rights reserved.
 // all the screens
 
 const ICON = {
@@ -71,11 +71,11 @@ function cardHTML(type, opts = {}) {
   const c = CARDS[type] || CARDS.standard;
   return `
     <div class="card ${type}">
-      <div class="card-top"><span class="b-logo">b</span><span class="card-tier">${type === 'standard' && s.kid ? 'BuckMe Junior' : c.tier}</span></div>
+      <div class="card-top"><span class="b-logo">b</span><span class="card-tier">${type === 'standard' && s.kid ? 'Buckly Junior' : c.tier}</span></div>
       ${opts.mini ? '' : `<div class="card-bal">
         <div class="label">Checking Account <button class="eye" data-action="toggle-bal" aria-label="${s.hideBal ? 'Show' : 'Hide'} balance">${ic(s.hideBal ? 'eyeoff' : 'eye')}</button></div>
         <div class="num">${s.hideBal ? Store.state.currency + '••••' : money(Store.checking())}</div></div>`}
-      <div class="card-bot"><span>${opts.mini ? '' : esc(s.name ? s.name.toUpperCase() : 'BUCKME MEMBER')}</span><span>•••• ${s.last4}</span></div>
+      <div class="card-bot"><span>${opts.mini ? '' : esc(s.name ? s.name.toUpperCase() : 'BUCKLY MEMBER')}</span><span>•••• ${s.last4}</span></div>
     </div>`;
 }
 
@@ -134,7 +134,7 @@ function repeatName(r) {
 }
 
 const FAQS = [
-  ['Is BuckMe a real bank?', 'Nope. BuckMe tracks your money, it doesn\'t hold it. Add what you get paid and what you spend and it keeps the score for you.'],
+  ['Is Buckly a real bank?', 'Nope. Buckly tracks your money, it doesn\'t hold it. Add what you get paid and what you spend and it keeps the score for you.'],
   ['What is Buck Yourself?', 'It moves money from your Checking Account into Family Savings. Hit your savings goals to unlock new cards in Perks.'],
   ['Where is my stuff saved?', 'Only on this device. Nothing gets uploaded. Use Back Up in More if you want to move it to another phone or PC.']
 ];
@@ -168,7 +168,7 @@ const Views = {
     }
 
     return `
-      ${App.hasUpdate() ? `<button class="update-bar" data-action="apply-update">${ic('update')}<span><b>New BuckMe update ready</b> Tap to update</span></button>` : ''}
+      ${App.hasUpdate() ? `<button class="update-bar" data-action="apply-update">${ic('update')}<span><b>New Buckly update ready</b> Tap to update</span></button>` : ''}
       ${Views.allowanceDue()}
       <div class="home-grid">
         <div>
@@ -180,7 +180,7 @@ const Views = {
             <button class="act main-act" data-action="buck">${ic('buck')}Buck Yourself</button>
           </div>
 
-          <button class="ask-bar" data-action="ask">${ic('chat')}<span>Ask BuckMe anything...</span><b>Ask</b></button>
+          <button class="ask-bar" data-action="ask">${ic('chat')}<span>Ask Buckly anything...</span><b>Ask</b></button>
           ${Views.kidChores()}
 
           <div class="section-title"><h2>Accounts</h2></div>
@@ -195,7 +195,7 @@ const Views = {
             ${Views.repeatRow()}
             ${row({ icon: 'star', href: '#savings', t1: 'Perks', t2: unlockedCount + ' of 5 cards unlocked' })}
             ${s.kid ? '' : row({ icon: 'pin', href: atmLink(), external: true, t1: 'ATM Finder', t2: 'Set Destination' })}
-            ${row({ icon: 'gift', action: 'wrapped', t1: 'BuckMe Wrapped', t2: 'Your ' + monthName() + ' so far' })}
+            ${row({ icon: 'gift', action: 'wrapped', t1: 'Buckly Wrapped', t2: 'Your ' + monthName() + ' so far' })}
           </div>
 
         </div>
@@ -475,7 +475,7 @@ const Views = {
     return `
       <div class="narrow">
         <h1 style="margin-bottom:6px">More</h1>
-        ${App.hasUpdate() ? `<button class="update-bar" data-action="apply-update" style="margin-top:14px">${ic('update')}<span><b>New BuckMe update ready</b> Tap to update</span></button>` : ''}
+        ${App.hasUpdate() ? `<button class="update-bar" data-action="apply-update" style="margin-top:14px">${ic('update')}<span><b>New Buckly update ready</b> Tap to update</span></button>` : ''}
         <div class="prof-card">
           ${Profiles.avatarHTML(Profiles.current(), 'mid')}
           <div class="rt"><div class="t1">${esc(Profiles.current().name || s.name || 'You')}</div><div class="t2">${Profiles.current().username ? '@' + esc(Profiles.current().username) : ''}</div></div>
@@ -483,9 +483,9 @@ const Views = {
         </div>
         <div class="list" style="margin-top:12px">
           ${row({ icon: 'owe', action: 'profiles', t1: 'Profiles', t2: 'For everyone sharing this device', rv: Profiles.all().length > 1 ? Profiles.all().length : '' })}
-          ${s.kid ? '' : row({ icon: 'user', action: 'kids', t1: 'Your kids', t2: 'Send allowance, chores and money to your kids\' BuckMe', rv: (s.parent && s.parent.kids.length) || '' })}
+          ${s.kid ? '' : row({ icon: 'user', action: 'kids', t1: 'Your kids', t2: 'Send allowance, chores and money to your kids\' Buckly', rv: (s.parent && s.parent.kids.length) || '' })}
           ${s.kid ? row({ icon: 'shield', action: s.kid.mode === 'device' ? 'kid-parent' : s.kid.pk ? 'kid-paired' : 'kid-pair', t1: s.kid.mode === 'device' ? 'Parent controls' : s.kid.pk ? 'Paired with ' + esc(s.kid.parentName || 'parent') : 'Pair with a parent' }) : ''}
-          ${row({ icon: 'lock', action: 'logout', t1: 'Log out', t2: Lock.isOn() ? 'Locks BuckMe until you enter your PIN' : 'Back to the login screen' })}
+          ${row({ icon: 'lock', action: 'logout', t1: 'Log out', t2: Lock.isOn() ? 'Locks Buckly until you enter your PIN' : 'Back to the login screen' })}
         </div>
 
         <div class="section-title"><h2>Account</h2></div>
@@ -517,8 +517,8 @@ const Views = {
         <div class="section-title"><h2>App</h2></div>
         <div class="list">
           ${installed
-            ? row({ icon: 'phone', t1: 'Installed', t2: 'You\'re using BuckMe as an app', noChev: true })
-            : row({ icon: 'phone', action: 'install', t1: 'Install BuckMe', t2: 'Home screen on phone, app on PC' })}
+            ? row({ icon: 'phone', t1: 'Installed', t2: 'You\'re using Buckly as an app', noChev: true })
+            : row({ icon: 'phone', action: 'install', t1: 'Install Buckly', t2: 'Home screen on phone, app on PC' })}
           <button class="row" data-action="toggle-sound">
             <span class="ri">${ic('sound')}</span>
             <div class="rt"><div class="t1">Sounds &amp; vibration</div><div class="t2">Cha-ching when money moves</div></div>
@@ -545,10 +545,10 @@ const Views = {
         </div>
 
         <p class="about">
-          <b>BuckMe</b> · Spend smarter. Save harder.<br>
-          BuckMe is a money tracking app, not a bank. It doesn't hold or move real money.<br>
-          <a href="https://x.com/BuckMeOfficial" target="_blank" rel="noopener">@BuckMeOfficial on X</a><br>
-          © 2026 BuckMe. All rights reserved.
+          <b>Buckly</b> · Spend smarter. Save harder.<br>
+          Buckly is a money tracking app, not a bank. It doesn't hold or move real money.<br>
+          <a href="https://x.com/BucklyOfficial" target="_blank" rel="noopener">@BucklyOfficial on X</a><br>
+          © 2026 Buckly. All rights reserved.
         </p>
       </div>`;
   }
