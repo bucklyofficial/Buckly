@@ -1,3 +1,4 @@
+// BuckMe - © 2026 SamzyHimself. All rights reserved.
 // receipts, share images, wrapped
 
 // receipt photos live in the browsers database, not in backups (they'd make the file huge)
@@ -409,4 +410,48 @@ const Wrapped = (() => {
   }
 
   return { open, stats };
+})();
+
+
+// request links. the info rides inside the link so no server needed
+// ?r=CODE  where CODE is the request (or the "i paid" reply) squashed into the url
+const Requests = (() => {
+  function encode(obj) {
+    const json = JSON.stringify({ v: 1, ...obj });
+    const b = btoa(unescape(encodeURIComponent(json)));
+    return b.replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+  }
+
+  function decode(code) {
+    try {
+      let b = String(code).trim().replace(/-/g, '+').replace(/_/g, '/');
+      while (b.length % 4) b += '=';
+      const o = JSON.parse(decodeURIComponent(escape(atob(b))));
+      if (!o || o.v !== 1 || !['req', 'paid'].includes(o.t)) return null;
+      const amount = Math.round(Number(o.a));
+      if (!Number.isFinite(amount) || amount <= 0 || amount > Store.MAX) return null;
+      return {
+        t: o.t,
+        id: String(o.id || '').slice(0, 40),
+        from: String(o.f || '').trim().slice(0, 30) || 'Someone',
+        amount,
+        note: String(o.n || '').slice(0, 60),
+        cur: String(o.c || '').slice(0, 4)
+      };
+    } catch (e) { return null; }
+  }
+
+  function link(obj) {
+    const base = location.origin + location.pathname.replace(/index\.html$/, '');
+    return base + '?r=' + encode(obj) + '#home';
+  }
+
+  // pull a code out of anything pasted (full link or just the code)
+  function extract(text) {
+    const t = String(text || '').trim();
+    const m = t.match(/[?&]r=([A-Za-z0-9_-]+)/);
+    return decode(m ? m[1] : t);
+  }
+
+  return { link, decode, extract };
 })();

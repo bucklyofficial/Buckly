@@ -1,3 +1,4 @@
+// BuckMe - © 2026 SamzyHimself. All rights reserved.
 // all the screens
 
 const ICON = {
@@ -183,6 +184,7 @@ const Views = {
             ${monthRow}
             ${Views.potsRow()}
             ${Views.oweRow()}
+            ${Views.youOweRow()}
             ${Views.repeatRow()}
             ${row({ icon: 'star', href: '#savings', t1: 'Perks', t2: unlockedCount + ' of 5 cards unlocked' })}
             ${row({ icon: 'pin', href: atmLink(), external: true, t1: 'ATM Finder', t2: 'Set Destination' })}
@@ -243,6 +245,14 @@ const Views = {
     if (!p.length) return '';
     const total = p.reduce((a, x) => a + x.saved, 0);
     return row({ icon: 'pots', href: '#savings', t1: 'Savings pots', t2: p.length === 1 ? esc(p[0].name) : p.length + ' pots', rv: money(total) });
+  },
+
+  youOweRow() {
+    const list = Store.youOwe();
+    if (!list.length) return '';
+    const people = new Set(list.map(x => x.from.toLowerCase())).size;
+    const total = list.reduce((a, x) => a + x.amount, 0);
+    return row({ icon: 'owe', action: 'you-owe', t1: 'You owe', t2: people === 1 ? 'You owe ' + esc(list[0].from) : 'You owe ' + people + ' people', rv: money(total) });
   },
 
   oweRow() {
@@ -406,6 +416,8 @@ const Views = {
           ${row({ icon: 'chart', action: 'set-budget', t1: 'Monthly budget', rv: s.budget ? money(s.budget) : '<span class="muted">Off</span>' })}
           ${row({ icon: 'vault', action: 'set-target', t1: 'Family Savings goal', rv: s.target ? money(s.target) : '<span class="muted">Not set</span>' })}
           ${row({ icon: 'repeat', action: 'repeats', t1: 'Repeats', t2: 'Bills, paychecks and subscriptions', rv: Store.state.repeats.length || '' })}
+          ${row({ icon: 'owe', action: 'you-owe', t1: 'You owe', t2: 'Requests friends sent you', rv: Store.youOwe().length || '' })}
+          ${row({ icon: 'share', action: 'paste-request', t1: 'Paste a request link', t2: 'If a link opened in the browser instead' })}
           <button class="row" data-action="toggle-lock">
             <span class="ri">${ic('lock')}</span>
             <div class="rt"><div class="t1">Lock Family Savings</div><div class="t2">Like the game, money that goes in stays in</div></div>
@@ -449,7 +461,8 @@ const Views = {
 
         <p class="about">
           Fan-made, inspired by BuckMe from GTA VI. Not affiliated with Rockstar Games or Take-Two.<br>
-          Created by <a href="https://x.com/SamzyHimself" target="_blank" rel="noopener">SamzyHimself</a>
+          Created by <a href="https://x.com/SamzyHimself" target="_blank" rel="noopener">SamzyHimself</a><br>
+          © 2026 SamzyHimself. All rights reserved.
         </p>
       </div>`;
   }

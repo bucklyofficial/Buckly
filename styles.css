@@ -1,3 +1,4 @@
+/* BuckMe - © 2026 SamzyHimself. All rights reserved. */
 /* buckme styles - samzy */
 :root {
   --bg: #0e0b14;
@@ -24,6 +25,11 @@
 [hidden] { display: none !important; }
 html, body { margin: 0; background: var(--bg); color: var(--text); font-family: var(--font); -webkit-font-smoothing: antialiased; }
 body { min-height: 100dvh; -webkit-tap-highlight-color: transparent; }
+/* feels like an app: no highlighting text, no long-press menus, no double tap zoom */
+html { touch-action: manipulation; -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
+body { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+input, textarea { -webkit-user-select: text; user-select: text; -webkit-touch-callout: default; }
+img { -webkit-user-drag: none; }
 button, input { font: inherit; color: inherit; }
 button { cursor: pointer; }
 a { color: inherit; }
@@ -247,7 +253,7 @@ button.row:hover, a.row:hover { background: var(--panel-2); }
 
 .amount { display: flex; align-items: baseline; justify-content: center; gap: 4px; padding: 12px 0 18px; }
 .amount .cur { font-size: 30px; font-weight: 700; color: var(--muted); }
-.amount input { width: 2ch; min-width: 1.2ch; max-width: 100%; background: none; border: 0; outline: 0; text-align: center; font-size: 52px; font-weight: 800; letter-spacing: -.03em; font-variant-numeric: tabular-nums; }
+.amount input { width: 2ch; min-width: 1.2ch; max-width: 100%; padding: 0; margin: 0; -webkit-appearance: none; appearance: none; border-radius: 0; background: none; border: 0; outline: 0; text-align: center; font-size: 52px; font-weight: 800; letter-spacing: -.03em; font-variant-numeric: tabular-nums; }
 .amount input::placeholder { color: var(--line); }
 .sheet .hint { text-align: center; color: var(--muted); font-size: 13px; margin: -10px 0 16px; }
 
@@ -313,6 +319,15 @@ button.row:hover, a.row:hover { background: var(--panel-2); }
 .owe-item span:first-child { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .owe-item .num { color: var(--text); font-weight: 600; }
 .btn.mini { padding: 6px 12px; font-size: 13px; border-radius: 9px; }
+.btn.icon-mini { padding: 6px 8px; }
+.btn.icon-mini svg, .btn svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.btn svg { margin-right: 7px; }
+.btn.icon-mini svg { margin: 0; }
+.req-card { display: flex; align-items: center; gap: 14px; background: var(--bg); border: 1px solid var(--line); border-radius: 16px; padding: 16px; margin-bottom: 16px; }
+.req-card .b-logo, .req-card .av { width: 46px; height: 46px; flex: none; font-size: 18px; }
+.req-card .b-logo { font-size: 30px; border-radius: 13px; }
+.req-card .t2 { color: var(--muted); font-size: 13px; }
+.req-card .big-n { font-size: 30px; font-weight: 800; margin: 2px 0; }
 
 /* light mode */
 [data-theme=light] {
@@ -390,6 +405,12 @@ html.locked .top, html.locked .main, html.locked .notif, html.locked .sheet, htm
 .pin-forgot { margin-top: 26px; border: 0; background: none; color: var(--muted); font-weight: 600; font-size: 14px; padding: 8px; }
 .pin-forgot.armed { color: var(--red); }
 .sheet-pad { text-align: center; padding: 4px 0 8px; }
+.forgot-txt { color: var(--muted); font-size: 15px; line-height: 1.5; margin: 12px 0 0; }
+.forgot-field { text-align: left; margin: 22px 0 12px; }
+.forgot-field input { text-align: center; font-weight: 800; letter-spacing: .2em; text-transform: uppercase; }
+.lock-in .btn-w + .btn-w, .lock-in #fBio { margin-top: 10px; }
+.lock-in #fBio { margin-top: 18px; }
+.btn-d:disabled { opacity: .35; }
 .sheet-pad .pin-keys button { width: 64px; height: 64px; font-size: 24px; background: var(--bg); }
 
 /* wrapped */
@@ -424,6 +445,26 @@ html.locked .top, html.locked .main, html.locked .notif, html.locked .sheet, htm
 .w-prev, .w-next { position: absolute; z-index: 1; top: 0; bottom: 0; border: 0; background: none; cursor: pointer; }
 .w-prev { left: 0; width: 30%; }
 .w-next { right: 0; width: 70%; }
+
+/* iphone handoff page (request link opened in safari) */
+html.handoff-on .top, html.handoff-on .main, html.handoff-on .notif { visibility: hidden; }
+.handoff { position: fixed; inset: 0; z-index: 110; background: var(--bg); overflow-y: auto; display: grid; place-items: center; padding: calc(var(--st) + 24px) 22px calc(var(--sb) + 24px); }
+.ho-in { width: 100%; max-width: 380px; text-align: center; }
+.ho-title { font-size: 18px; font-weight: 700; color: var(--muted); }
+.ho-amt { font-size: 52px; font-weight: 900; margin: 4px 0; }
+.ho-note { color: var(--muted); font-size: 15px; margin-bottom: 26px; }
+.ho-copy { font-size: 17px; padding: 16px; }
+.ho-copy.done { background: var(--green); }
+.ho-steps { text-align: left; margin: 22px 0 0; padding: 18px 18px 18px 38px; background: var(--panel); border-radius: 16px; line-height: 1.9; color: var(--muted); }
+.ho-steps b { color: var(--text); }
+.ho-steps.go li:first-child { text-decoration: line-through; opacity: .5; }
+.ho-new { margin-top: 30px; padding-top: 20px; border-top: 1px solid var(--line); }
+.ho-new .t2 { color: var(--muted); font-size: 14px; margin-bottom: 10px; }
+.ho-new .btn-w + .btn-w { margin-top: 8px; }
+
+/* paste button in the top bar (iphone home screen app) */
+.paste-top { display: inline-flex; align-items: center; gap: 6px; border: 0; background: var(--panel); color: var(--text); border-radius: 999px; padding: 8px 13px; font-weight: 700; font-size: 13px; }
+.paste-top svg { width: 16px; height: 16px; fill: none; stroke: var(--purple); stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
 
 /* notification (like the phone ones in game) */
 .notif {

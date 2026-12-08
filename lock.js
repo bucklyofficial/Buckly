@@ -1,3 +1,4 @@
+// BuckMe - © 2026 SamzyHimself. All rights reserved.
 // app lock: pin + face id / fingerprint
 // saved apart from the money data so backups dont carry ur pin to another device
 
@@ -147,63 +148,76 @@ const Lock = (() => {
     document.documentElement.classList.add('locked');
     screen = document.createElement('div');
     screen.className = 'lock-screen';
-    screen.innerHTML = '<div class="lock-in"><span class="b-logo big">b</span><div class="lock-pad"></div></div>';
+    screen.innerHTML = '<div class="lock-in"></div>';
     document.body.appendChild(screen);
+    const box = screen.querySelector('.lock-in');
+    let p = null;
 
     const done = () => {
-      p.stop();
+      if (p) p.stop();
       screen.remove();
       screen = null;
       unlocked = true;
-      cfg.fails = 0;
-      cfg.until = 0;
-      save();
+      if (cfg) { cfg.fails = 0; cfg.until = 0; save(); }
       document.documentElement.classList.remove('locked');
       if (onUnlock) onUnlock();
     };
 
     const bio = hasBio() ? async () => {
-      try { await bioCheck(); done(); } catch (e) { p.setSub('Use your PIN instead'); }
+      try { await bioCheck(); done(); } catch (e) { if (p) p.setSub('Use your PIN instead'); }
     } : null;
 
-    const p = pad(screen.querySelector('.lock-pad'), {
-      title: 'Enter your PIN',
-      sub: '',
-      bio,
-      foot: '<button type="button" class="pin-forgot">Forgot PIN?</button>',
-      done: async v => {
-        const wait = cfg.until - Date.now();
-        if (wait > 0) { p.setSub('Too many tries. Wait ' + Math.ceil(wait / 1000) + 's'); return false; }
-        if (await check(v)) { done(); return true; }
-        cfg.fails = (cfg.fails || 0) + 1;
-        if (cfg.fails >= 5) { cfg.until = Date.now() + 30000; cfg.fails = 0; p.setSub('Too many tries. Wait 30s'); }
-        else p.setSub('Wrong PIN');
-        save();
-        return false;
-      }
-    });
+    function showPad() {
+      box.innerHTML = '<span class="b-logo big">b</span><div class="lock-pad"></div>';
+      p = pad(box.querySelector('.lock-pad'), {
+        title: 'Enter your PIN',
+        sub: '',
+        bio,
+        foot: '<button type="button" class="pin-forgot">Forgot PIN?</button>',
+        done: async v => {
+          const wait = cfg.until - Date.now();
+          if (wait > 0) { p.setSub('Too many tries. Wait ' + Math.ceil(wait / 1000) + 's'); return false; }
+          if (await check(v)) { done(); return true; }
+          cfg.fails = (cfg.fails || 0) + 1;
+          if (cfg.fails >= 5) { cfg.until = Date.now() + 30000; cfg.fails = 0; p.setSub('Too many tries. Wait 30s'); }
+          else p.setSub('Wrong PIN');
+          save();
+          return false;
+        }
+      });
+      box.querySelector('.pin-forgot').addEventListener('click', showForgot);
+    }
 
     // forgot pin = wipe everything (theres no other way in, its all on the device)
-    const forgot = screen.querySelector('.pin-forgot');
-    forgot.addEventListener('click', () => {
-      if (forgot.dataset.armed) {
+    // u have to type ERASE so u cant do it by accident
+    function showForgot() {
+      if (p) { p.stop(); p = null; }
+      box.innerHTML = `
+        <span class="b-logo big">b</span>
+        <div class="pin-title">Forgot your PIN?</div>
+        <p class="forgot-txt">BuckMe keeps everything on this device, so the only way back in without your PIN is to erase BuckMe.</p>
+        <p class="forgot-txt">Your transactions, savings, pots, receipts and cards will be deleted. If you have a backup file you can restore it after.</p>
+        ${bio ? '<button type="button" class="btn btn-g btn-w" id="fBio">Try Face ID / fingerprint</button>' : ''}
+        <label class="field forgot-field"><span class="fl">Type ERASE to confirm</span>
+          <input id="fWord" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="ERASE"></label>
+        <button type="button" class="btn btn-d btn-w" id="fGo" disabled>Erase BuckMe</button>
+        <button type="button" class="btn btn-p btn-w" id="fBack">Back to PIN</button>`;
+      const word = box.querySelector('#fWord');
+      const go = box.querySelector('#fGo');
+      word.addEventListener('input', () => { go.disabled = word.value.trim().toUpperCase() !== 'ERASE'; });
+      go.addEventListener('click', () => {
+        if (word.value.trim().toUpperCase() !== 'ERASE') return;
         Store.reset();
         if (window.Receipts) Receipts.clear().catch(() => {});
         off();
         done();
-        return;
-      }
-      forgot.dataset.armed = '1';
-      forgot.textContent = 'This erases everything in BuckMe. Tap again to erase';
-      forgot.classList.add('armed');
-      setTimeout(() => {
-        if (!document.contains(forgot)) return;
-        delete forgot.dataset.armed;
-        forgot.textContent = 'Forgot PIN?';
-        forgot.classList.remove('armed');
-      }, 4000);
-    });
+      });
+      box.querySelector('#fBack').addEventListener('click', showPad);
+      const fb = box.querySelector('#fBio');
+      if (fb) fb.addEventListener('click', bio);
+    }
 
+    showPad();
     if (bio) setTimeout(bio, 350);
   }
 

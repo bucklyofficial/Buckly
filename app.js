@@ -1,3 +1,4 @@
+// BuckMe - © 2026 SamzyHimself. All rights reserved.
 const App = (() => {
   const $ = (sel, root = document) => root.querySelector(sel);
   const view = $('#view');
@@ -40,6 +41,7 @@ const App = (() => {
   function route() {
     const t = location.hash.slice(1);
     tab = TABS.includes(t) ? t : 'home';
+    closeSheet();
     render();
     window.scrollTo(0, 0);
   }
@@ -83,6 +85,8 @@ const App = (() => {
       <input name="amount" inputmode="decimal" placeholder="0" autocomplete="off" aria-label="${label || 'Amount'}" value="${value || ''}" autofocus></div>`;
   }
 
+  const measureCtx = document.createElement('canvas').getContext('2d');
+
   function openSheet(html, onMount) {
     lastFocus = document.activeElement;
     sheet.innerHTML = html;
@@ -91,11 +95,25 @@ const App = (() => {
     document.body.style.overflow = 'hidden';
     if (onMount) onMount(sheet);
     // make the big number box grow as u type so the $ stays next to it
+    // measures the real text width (phones were cutting numbers off), and shrinks big numbers to fit
     const amt = sheet.querySelector('.amount input');
     if (amt) {
-      const fit = () => { amt.style.width = Math.max(1, (amt.value || amt.placeholder).length) * 0.62 + 0.3 + 'em'; };
+      const BIG = 52;
+      const fit = () => {
+        const cs = getComputedStyle(amt);
+        const txt = amt.value || amt.placeholder || '0';
+        measureCtx.font = `${cs.fontWeight} ${BIG}px ${cs.fontFamily}`;
+        const w = measureCtx.measureText(txt).width - txt.length * BIG * 0.03;
+        const cur = amt.parentElement.querySelector('.cur');
+        const room = amt.parentElement.clientWidth - (cur ? cur.offsetWidth : 0) - 16;
+        const size = w > room && room > 0 ? Math.max(26, BIG * room / w) : BIG;
+        amt.style.fontSize = size + 'px';
+        amt.style.width = Math.ceil(w * size / BIG) + 12 + 'px';
+        amt.scrollLeft = 0;
+      };
       amt.addEventListener('input', fit);
-      fit();
+      requestAnimationFrame(fit);
+      if (document.fonts) document.fonts.ready.then(fit).catch(() => {});
     }
     const first = sheet.querySelector('[autofocus]');
     if (first) setTimeout(() => first.focus(), 60);
@@ -482,6 +500,265 @@ const App = (() => {
     });
   }
 
+  // ---------- request links ----------
+  function copyText(text) {
+    if (navigator.clipboard && navigator.clipboard.writeText) return navigator.clipboard.writeText(text);
+    return new Promise((res, rej) => {
+      const t = document.createElement('textarea');
+      t.value = text;
+      t.style.position = 'fixed';
+      t.style.opacity = '0';
+      document.body.appendChild(t);
+      t.select();
+      try { document.execCommand('copy') ? res() : rej(); } catch (e) { rej(e); }
+      t.remove();
+    });
+  }
+
+  // phone: share sheet. pc: copy
+  async function shareLink(url, text) {
+    if (navigator.share) {
+      try { await navigator.share({ title: 'BuckMe', text, url }); return; }
+      catch (e) { if (e.name === 'AbortError') return; }
+    }
+    try { await copyText(text + ' ' + url); notify('Link copied. Paste it in a text or DM'); }
+    catch (e) { notify('Couldn\'t copy the link'); }
+  }
+
+  // ur name goes in the link so they know who its from
+  const nameField = () => Store.state.name ? '' : `
+    <label class="field"><span class="fl">Your name (so they know it's you)</span><input name="myname" maxlength="24" placeholder="e.g. Samzy" autofocus></label>`;
+  function takeName(root) {
+    const f = root.querySelector('input[name=myname]');
+    if (!f) return true;
+    const v = f.value.trim();
+    if (!v) { f.focus(); notify('Add your name first'); return false; }
+    Store.set('name', v.slice(0, 24));
+    return true;
+  }
+
+  // you -> them: "pay me back"
+  function openRequestShare(txId) {
+    const t = Store.state.tx.find(x => x.id === txId);
+    if (!t) return;
+    const what = t.note ? ' for ' + t.note : '';
+    openSheet(`
+      ${head('Send request')}
+      <div class="req-card">
+        <span class="b-logo">b</span>
+        <div><div class="t2">Request to ${esc(t.to)}</div><div class="num big-n">${money(t.amount)}</div><div class="t2">${esc(t.note || 'Payment')}</div></div>
+      </div>
+      ${nameField()}
+      <button class="btn btn-p btn-w" id="shareR">${ic('share')}Share request link</button>
+      <button class="btn btn-g btn-w" id="copyR">Copy link</button>
+      <p class="hint" style="margin:14px 0 0">They tap the link and it shows up in their BuckMe. On iPhone, if it opens in Safari, they can copy it and tap <b>Paste a request link</b> in the app.</p>`, root => {
+      const make = () => {
+        const url = Requests.link({ t: 'req', id: t.id, f: Store.state.name, a: t.amount, n: t.note, c: Store.state.currency });
+        const text = `${Store.state.name} is requesting ${moneyText(t.amount)}${what} on BuckMe:`;
+        return { url, text };
+      };
+      $('#shareR', root).addEventListener('click', () => { if (!takeName(root)) return; const { url, text } = make(); shareLink(url, text); });
+      $('#copyR', root).addEventListener('click', async () => {
+        if (!takeName(root)) return;
+        const { url, text } = make();
+        try { await copyText(text + ' ' + url); notify('Link copied. Paste it in a text or DM'); } catch (e) { notify('Couldn\'t copy the link'); }
+      });
+    });
+  }
+
+  // them -> you: "i paid you back"
+  function openPaidShare(iou) {
+    const what = iou.note ? ' for ' + iou.note : '';
+    openSheet(`
+      ${head('Let ' + esc(iou.from) + ' know')}
+      <p class="hint" style="margin:0 0 16px;text-align:left">Send ${esc(iou.from)} this link and their BuckMe will mark it as paid back.</p>
+      ${nameField()}
+      <button class="btn btn-p btn-w" id="shareP">${ic('share')}Share "I paid" link</button>
+      <button class="btn btn-g btn-w" id="copyP">Copy link</button>
+      <button class="btn btn-g btn-w" data-action="close">Skip</button>`, root => {
+      const make = () => ({
+        url: Requests.link({ t: 'paid', id: iou.req, f: Store.state.name, a: iou.amount, n: iou.note, c: iou.cur }),
+        text: `${Store.state.name} paid you back ${moneyText(iou.amount)}${what} on BuckMe:`
+      });
+      $('#shareP', root).addEventListener('click', () => { if (!takeName(root)) return; const { url, text } = make(); shareLink(url, text); });
+      $('#copyP', root).addEventListener('click', async () => {
+        if (!takeName(root)) return;
+        const { url, text } = make();
+        try { await copyText(text + ' ' + url); notify('Link copied'); } catch (e) { notify('Couldn\'t copy the link'); }
+      });
+    });
+  }
+
+  // amount in the senders currency symbol
+  const theirMoney = (o) => esc((o.cur || Store.state.currency) + (o.amount / 100).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 }));
+
+  // someone opened a link (or pasted one)
+  function handleCode(o) {
+    if (!o) { notify('That link doesn\'t look like a BuckMe request'); return; }
+    if (o.t === 'req') {
+      const dup = Store.state.iou.find(x => x.req && x.req === o.id);
+      openSheet(`
+        ${head('Money request')}
+        <div class="req-card">
+          <span class="av" style="background:var(--purple)">${esc(o.from[0] || '?')}</span>
+          <div><div class="t2">${esc(o.from)} is requesting</div><div class="num big-n">${theirMoney(o)}</div><div class="t2">${esc(o.note || 'No note')}</div></div>
+        </div>
+        ${dup ? `<p class="hint">You already added this request${dup.paid ? ' and marked it paid' : ''}.</p>` : `
+        <p class="hint" style="text-align:left">This goes in your <b>You owe</b> list so you don't forget. BuckMe doesn't send real money, pay them the usual way.</p>
+        <button class="btn btn-p btn-w" id="addR">Add to You owe</button>`}
+        <button class="btn btn-g btn-w" data-action="close">${dup ? 'OK' : 'Not now'}</button>`, root => {
+        const a = $('#addR', root);
+        if (a) a.addEventListener('click', () => {
+          Store.addIou({ req: o.id, from: o.from, amount: o.amount, note: o.note, cur: o.cur });
+          closeSheet();
+          notify('Added. You owe ' + o.from + ' ' + (o.cur || Store.state.currency) + (o.amount / 100).toFixed(2));
+        });
+      });
+      return;
+    }
+    // "i paid" reply
+    const t = Store.state.tx.find(x => x.id === o.id);
+    const state = !t ? 'missing' : !t.owed ? 'missing' : t.repaid ? 'done' : 'open';
+    openSheet(`
+      ${head('Paid back')}
+      <div class="req-card">
+        <span class="av" style="background:var(--green)">${esc(o.from[0] || '?')}</span>
+        <div><div class="t2">${esc(o.from)} says they paid you</div><div class="num big-n">${theirMoney(o)}</div><div class="t2">${esc(o.note || 'Payment')}</div></div>
+      </div>
+      ${state === 'open' ? `<p class="hint" style="text-align:left">Make sure the money actually came through, then mark it as paid back.</p>
+        <button class="btn btn-p btn-w" id="markP">Mark as paid back</button>`
+        : state === 'done' ? '<p class="hint">This one is already marked as paid back.</p>'
+        : '<p class="hint">Couldn\'t find this request in this BuckMe. It might be on another device, or the app on your home screen if this opened in the browser.</p>'}
+      <button class="btn btn-g btn-w" data-action="close">${state === 'open' ? 'Not yet' : 'OK'}</button>`, root => {
+      const m = $('#markP', root);
+      if (m) m.addEventListener('click', () => {
+        Store.paidBack(t.id);
+        closeSheet();
+        notify(o.from + ' paid you back ' + moneyText(t.amount));
+        cheer('in');
+      });
+    });
+  }
+
+  // the "open this in BuckMe" page for iphone safari
+  function handoff(code, useHere) {
+    const o = Requests.decode(code);
+    document.documentElement.classList.add('handoff-on');
+    const el = document.createElement('div');
+    el.className = 'handoff';
+    const who = o ? esc(o.from) : '';
+    const what = o && o.note ? ' for ' + esc(o.note) : '';
+    el.innerHTML = o ? `
+      <div class="ho-in">
+        <span class="b-logo big">b</span>
+        <div class="ho-title">${o.t === 'req' ? who + ' is requesting' : who + ' paid you back'}</div>
+        <div class="ho-amt num">${theirMoney(o)}</div>
+        <div class="ho-note">${what ? what.slice(5) : (o.t === 'req' ? 'Money request' : 'Payment')}</div>
+        <button class="btn btn-p btn-w ho-copy" id="hoCopy">Copy request</button>
+        <ol class="ho-steps">
+          <li><b>Tap Copy request</b> above</li>
+          <li>Open <b>BuckMe</b> from your home screen</li>
+          <li>Tap <b>Paste link</b> at the top</li>
+        </ol>
+        <div class="ho-new">
+          <div class="t2">Don't have BuckMe yet?</div>
+          <button class="btn btn-g btn-w" id="hoHere">Use it here</button>
+          <button class="btn btn-g btn-w" id="hoAdd">Add BuckMe to Home Screen</button>
+        </div>
+      </div>` : `
+      <div class="ho-in">
+        <span class="b-logo big">b</span>
+        <div class="ho-title">This link doesn't look right</div>
+        <div class="ho-note">Ask them to send it again.</div>
+        <button class="btn btn-p btn-w" id="hoHere">Open BuckMe</button>
+      </div>`;
+    document.body.appendChild(el);
+    const close = () => { el.remove(); document.documentElement.classList.remove('handoff-on'); };
+    const copy = el.querySelector('#hoCopy');
+    if (copy) copy.addEventListener('click', async () => {
+      try {
+        await copyText(location.href);
+        copy.textContent = 'Copied! Now open BuckMe';
+        copy.classList.add('done');
+        el.querySelector('.ho-steps').classList.add('go');
+      } catch (e) { copy.textContent = 'Couldn\'t copy, try again'; }
+    });
+    el.querySelector('#hoHere').addEventListener('click', () => { close(); useHere(); });
+    const add = el.querySelector('#hoAdd');
+    if (add) add.addEventListener('click', () => { close(); useHere(); setTimeout(install, 500); });
+  }
+
+  // you owe list
+  function openYouOwe() {
+    const list = Store.youOwe();
+    const total = list.reduce((a, x) => a + x.amount, 0);
+    openSheet(`
+      ${head('You owe')}
+      ${list.length ? `<p class="hint" style="margin:0 0 14px">${money(total)} in total. Tap I paid once you've paid them.</p>
+      <div class="list sheet-list">${list.map(x => `
+        <div class="owe-group">
+          <div class="owe-head"><span class="av" style="background:var(--purple)">${esc(x.from[0] || '?')}</span>
+            <div class="rt"><div class="t1">${esc(x.from)}</div><div class="t2">${esc(x.note || 'Request')} · ${dayLabel(x.date)}</div></div>
+            <b class="num">${theirMoney(x)}</b></div>
+          <div class="owe-item"><span></span>
+            <button class="btn btn-g mini" data-action="iou-remove" data-id="${esc(x.id)}">Remove</button>
+            <button class="btn btn-p mini" data-action="iou-paid" data-id="${esc(x.id)}">I paid</button></div>
+        </div>`).join('')}</div>` : '<div class="empty">You don\'t owe anyone. Nice.<br>When a friend sends you a BuckMe request link, it shows up here.</div>'}
+      <div style="height:12px"></div>
+      <button class="btn btn-g btn-w" data-action="paste-request">Paste a request link</button>`);
+  }
+
+  function openIPaid(id) {
+    const x = Store.state.iou.find(i => i.id === id);
+    if (!x) return;
+    let alsoTx = true;
+    openSheet(`
+      ${head('Paid ' + esc(x.from) + '?')}
+      <div class="req-card"><span class="av" style="background:var(--purple)">${esc(x.from[0] || '?')}</span>
+        <div><div class="t2">${esc(x.note || 'Request')}</div><div class="num big-n">${theirMoney(x)}</div></div></div>
+      <button type="button" class="toggle-row" id="txT">
+        <div><div class="t1">Add to my transactions</div><div class="t2">As a Pay Someone, so it comes out of Checking</div></div>
+        <span class="sw on"></span>
+      </button>
+      <button class="btn btn-p btn-w" id="yes">Yes, I paid</button>`, root => {
+      const t = $('#txT', root);
+      t.addEventListener('click', () => { alsoTx = !alsoTx; t.querySelector('.sw').classList.toggle('on', alsoTx); });
+      $('#yes', root).addEventListener('click', () => {
+        const done = Store.payIou(x.id, alsoTx);
+        if (!done) return;
+        cheer('send');
+        if (done.req) openPaidShare(done);
+        else { closeSheet(); notify('Marked as paid'); }
+      });
+    });
+  }
+
+  async function openPaste() {
+    // try reading the clipboard first (phones ask for permission)
+    try {
+      if (navigator.clipboard && navigator.clipboard.readText) {
+        const txt = await navigator.clipboard.readText();
+        const o = Requests.extract(txt);
+        if (o) { handleCode(o); return; }
+      }
+    } catch (e) {}
+    openSheet(`
+      ${head('Paste a request link')}
+      <form id="f">
+        <label class="field"><span class="fl">Paste the link someone sent you</span><input name="link" autocomplete="off" placeholder="https://..." autofocus></label>
+        <p class="err" hidden></p>
+        <button class="btn btn-p btn-w" type="submit">Open</button>
+      </form>`, root => {
+      const form = $('#f', root);
+      form.addEventListener('submit', e => {
+        e.preventDefault();
+        const o = Requests.extract(form.link.value);
+        if (!o) return err(form, 'That doesn\'t look like a BuckMe link');
+        handleCode(o);
+      });
+    });
+  }
+
   // pay someone
   function openPay(tx) {
     const editing = !!tx;
@@ -502,7 +779,7 @@ const App = (() => {
           <span class="sw ${owed ? 'on' : ''}"></span>
         </button>
         <button class="btn btn-p btn-w" type="submit">${editing ? 'Save' : 'Pay'}</button>
-        ${editing && tx.owed && !tx.repaid ? '<button type="button" class="btn btn-g btn-w" id="back">Mark as paid back</button>' : ''}
+        ${editing && tx.owed && !tx.repaid ? '<button type="button" class="btn btn-g btn-w" id="reqB">Send request link</button><button type="button" class="btn btn-g btn-w" id="back">Mark as paid back</button>' : ''}
         ${editing ? '<button type="button" class="btn btn-d btn-w" id="del">Delete</button>' : ''}
       </form>`, root => {
       const form = $('#f', root);
@@ -522,11 +799,15 @@ const App = (() => {
         if (editing) { Store.updateTx(tx.id, data); notify(budgetWarn(before) || 'Saved'); }
         else {
           Store.addTx({ ...data, id: rc.id });
-          notify(budgetWarn(before) || 'Paid ' + to + ' ' + moneyText(amount) + (owed ? '. Added to Owed to you' : ''));
+          const warn = budgetWarn(before);
+          if (owed && !warn) notify('Paid ' + to + ' ' + moneyText(amount) + '. Added to Owed to you', { label: 'Request', fn: () => openRequestShare(rc.id) });
+          else notify(warn || 'Paid ' + to + ' ' + moneyText(amount));
           cheer('send');
         }
         closeSheet();
       });
+      const reqB = $('#reqB', root);
+      if (reqB) reqB.addEventListener('click', () => openRequestShare(tx.id));
       const back = $('#back', root);
       if (back) back.addEventListener('click', () => { Store.paidBack(tx.id); closeSheet(); notify(tx.to + ' paid you back ' + moneyText(tx.amount)); cheer('in'); });
       deleteBtn(root, tx);
@@ -560,11 +841,15 @@ const App = (() => {
             <div class="rt"><div class="t1">${esc(g.name)}</div><div class="t2">${g.items.length} ${g.items.length === 1 ? 'payment' : 'payments'}</div></div>
             <b class="num">${money(sum)}</b></div>
           ${g.items.map(t => `<div class="owe-item"><span>${esc(t.note || 'Payment')} · ${dayLabel(t.date)}</span>
-            <span class="num">${money(t.amount)}</span><button class="btn btn-g mini" data-action="paid-back" data-id="${esc(t.id)}">Paid</button></div>`).join('')}
+            <span class="num">${money(t.amount)}</span>
+            <button class="btn btn-g mini icon-mini" data-action="send-request" data-id="${esc(t.id)}" aria-label="Send request">${ic('share')}</button>
+            <button class="btn btn-g mini" data-action="paid-back" data-id="${esc(t.id)}">Paid</button></div>`).join('')}
         </div>`;
       }).join('')}</div>` : '<div class="empty">Nobody owes you anything right now.<br>When you Pay Someone, turn on "They\'ll pay me back".</div>'}
+      ${list.length ? '<p class="hint" style="margin:12px 0 0">Tap the share button to send them a request link.</p>' : ''}
       <div style="height:12px"></div>
-      <button class="btn btn-p btn-w" data-action="pay">Pay Someone</button>`);
+      <button class="btn btn-p btn-w" data-action="pay">Pay Someone</button>
+      <button class="btn btn-g btn-w" data-action="paste-request">Paste a request link</button>`);
   }
 
   // repeats
@@ -650,12 +935,15 @@ const App = (() => {
   }
 
   // whats new
-  const VERSION = '2.1';
+  const VERSION = '2.2.1';
   function openWhatsNew() {
     openSheet(`
       ${head('What\'s new in BuckMe ' + VERSION)}
+      <p class="hint" style="margin:-6px 0 14px;text-align:left">New in 2.2: request links. Plus everything from 2.1:</p>
       <div class="list sheet-list">
         ${[
+          ['share', 'Request money by link', 'Pay Someone with "They\'ll pay me back" on, then send them a request link. It shows up in their BuckMe.'],
+          ['owe', 'You owe', 'Requests friends send you land here. Tap I paid and it lets them know.'],
           ['shield', 'App lock', 'PIN, Face ID or fingerprint. Turn it on in More.'],
           ['pots', 'Savings pots', 'Save for other stuff on the side, like a new whip or a trip.'],
           ['chart', 'Budget alerts', 'BuckMe warns you at 80% of your monthly budget and when you go over.'],
@@ -954,6 +1242,18 @@ const App = (() => {
       case 'reset': openReset(); break;
       case 'close': closeSheet(); break;
       case 'owed': openOwed(); break;
+      case 'you-owe': openYouOwe(); break;
+      case 'send-request': openRequestShare(el.dataset.id); break;
+      case 'paste-request': openPaste(); break;
+      case 'iou-paid': openIPaid(el.dataset.id); break;
+      case 'iou-remove': {
+        const x = Store.state.iou.find(i => i.id === el.dataset.id);
+        if (!x) break;
+        Store.removeIou(x.id);
+        notify('Removed', () => Store.addIou({ ...x, paid: false }));
+        if (Store.youOwe().length) openYouOwe(); else closeSheet();
+        break;
+      }
       case 'paid-back': {
         const t = Store.state.tx.find(x => x.id === el.dataset.id);
         if (!t) break;
@@ -992,6 +1292,14 @@ const App = (() => {
 
   backdrop.addEventListener('click', closeSheet);
 
+  // no zooming (iphone ignores the viewport setting so we block pinch here too)
+  ['gesturestart', 'gesturechange', 'gestureend'].forEach(ev => document.addEventListener(ev, e => e.preventDefault(), { passive: false }));
+  document.addEventListener('touchmove', e => { if (e.touches.length > 1) e.preventDefault(); }, { passive: false });
+  document.addEventListener('wheel', e => { if (e.ctrlKey) e.preventDefault(); }, { passive: false });
+  document.addEventListener('keydown', e => {
+    if ((e.ctrlKey || e.metaKey) && ['+', '=', '-', '_', '0'].includes(e.key)) e.preventDefault();
+  });
+
   // pc shortcuts
   document.addEventListener('keydown', e => {
     if (e.key === 'Escape') { closeSheet(); return; }
@@ -1025,8 +1333,25 @@ const App = (() => {
       window.addEventListener('load', () => navigator.serviceWorker.register('sw.js').then(watchSW).catch(() => {}));
     }
 
-    // lock screen first if its on
-    Lock.init();
+    // someone opened a request link
+    const code = new URLSearchParams(location.search).get('r');
+    const incoming = () => {
+      if (!code) return;
+      history.replaceState(null, '', location.pathname + (location.hash || '#home'));
+      setTimeout(() => handleCode(Requests.decode(code)), 300);
+    };
+
+    const unlockThen = () => {
+      if (Lock.isOn()) Lock.init(incoming);
+      else { Lock.init(); incoming(); }
+    };
+
+    // iphone: links open in safari, not the home screen app, so show a handoff page instead of the whole app
+    if (code && isIOS && !isInstalled()) handoff(code, unlockThen);
+    else unlockThen();
+
+    // iphone home screen app gets a paste button at the top
+    if (isIOS && isInstalled()) $('#pasteTop').hidden = false;
     Receipts.cleanup();
     matchMedia('(prefers-color-scheme: light)').addEventListener('change', () => { if (Store.state.theme === 'auto') applyTheme(); });
 
@@ -1044,10 +1369,10 @@ const App = (() => {
     });
 
     // show whats new once (only for people who already used it)
-    if (Store.state.seen < 3) {
+    if (Store.state.seen < 4) {
       const old = Store.state.tx.length > 0;
-      Store.set('seen', 3);
-      if (old && !new URLSearchParams(location.search).get('new')) setTimeout(() => { if (sheet.hidden) openWhatsNew(); }, 700);
+      Store.set('seen', 4);
+      if (old && !code && !new URLSearchParams(location.search).get('new')) setTimeout(() => { if (sheet.hidden) openWhatsNew(); }, 700);
     }
   }
 

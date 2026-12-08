@@ -1,3 +1,4 @@
+// BuckMe - © 2026 SamzyHimself. All rights reserved.
 // saving + money maths. all saved on the device, no server
 
 const CATS = {
@@ -108,7 +109,7 @@ const Store = (() => {
     tx: [], savings: 0, target: 0, lockSavings: false,
     card: 'standard', unlocked: ['standard'],
     repeats: [], hideBal: false, sound: true, seen: 0,
-    pots: [], theme: 'dark', accent: 'purple',
+    pots: [], theme: 'dark', accent: 'purple', iou: [],
     last4: String(Math.floor(1000 + Math.random() * 9000))
   });
 
@@ -128,6 +129,13 @@ const Store = (() => {
     s.seen = Number(d.seen) || 0;
     if (['dark', 'light', 'auto'].includes(d.theme)) s.theme = d.theme;
     if (ACCENTS[d.accent]) s.accent = d.accent;
+    if (Array.isArray(d.iou)) {
+      s.iou = d.iou.filter(x => x && typeof x.from === 'string' && Number.isFinite(x.amount) && x.amount > 0).map(x => ({
+        id: String(x.id || uid()), req: String(x.req || ''), from: x.from.slice(0, 30), amount: money(x.amount),
+        note: String(x.note || '').slice(0, 60), cur: String(x.cur || '').slice(0, 4),
+        date: /^\d{4}-\d{2}-\d{2}$/.test(x.date) ? x.date : todayISO(), paid: x.paid === true
+      }));
+    }
     if (Array.isArray(d.pots)) {
       s.pots = d.pots.filter(p => p && typeof p.name === 'string').map(p => ({
         id: String(p.id || uid()), name: p.name.slice(0, 30), target: money(p.target), saved: money(p.saved)
@@ -343,6 +351,27 @@ const Store = (() => {
     return rows.map(r => r.map(q).join(',')).join('\r\n');
   }
 
+  // money u owe other people (from request links)
+  function addIou(o) {
+    if (o.req && state.iou.some(x => x.req === o.req)) return false;
+    state.iou.push({ id: uid(), paid: false, date: todayISO(), ...o });
+    commit();
+    return true;
+  }
+  function payIou(id, alsoTx) {
+    const x = state.iou.find(i => i.id === id);
+    if (!x || x.paid) return null;
+    x.paid = true;
+    if (alsoTx) {
+      state.tx.push({ id: uid(), created: Date.now(), type: 'out', cat: 'pay', amount: x.amount, note: x.note, to: x.from,
+        date: todayISO(), owed: false, repaid: false, rep: '', of: '', pot: '', receipt: false });
+    }
+    commit();
+    return x;
+  }
+  function removeIou(id) { state.iou = state.iou.filter(x => x.id !== id); commit(); }
+  const youOwe = () => state.iou.filter(x => !x.paid);
+
   // savings pots
   function potAdjust(t, dir) {
     const p = t.pot && state.pots.find(x => x.id === t.pot);
@@ -406,7 +435,7 @@ const Store = (() => {
     subscribe(fn) { listeners.add(fn); },
     sortedTx, checking, monthTotals, spendByCat, nextMilestone, takeNewMilestones,
     addTx, updateTx, deleteTx, restoreTx, buckYourself, takeOut,
-    history, owed, paidBack, addPot, updatePot, potMove, deletePot, addRepeat, updateRepeat, deleteRepeat, runRepeats, stepDate, exportCSV,
+    history, owed, paidBack, addIou, payIou, removeIou, youOwe, addPot, updatePot, potMove, deletePot, addRepeat, updateRepeat, deleteRepeat, runRepeats, stepDate, exportCSV,
     set, exportJSON, importJSON, reset, MAX
   };
 })();
