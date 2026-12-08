@@ -48,9 +48,10 @@ function esc(s) {
 
 // same as money() but for notifications (no html)
 function moneyText(cents, sign) {
-  const str = (Math.abs(cents) / 100).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  const str = (Math.abs(cents) / 100).toLocaleString(I18N.locale(), { minimumFractionDigits: 2, maximumFractionDigits: 2 });
   const pre = cents < 0 ? '-' : (sign && cents > 0 ? '+' : '');
-  return pre + Store.state.currency + str;
+  // french puts the money sign after: 1 234,56 $
+  return I18N.lang() === 'fr' ? pre + str + '\u00a0' + Store.state.currency : pre + Store.state.currency + str;
 }
 const money = (c, sign) => esc(moneyText(c, sign));
 
@@ -64,10 +65,10 @@ function dayLabel(iso) {
   const d = new Date(yy, mm - 1, dd);
   const o = { weekday: 'short', month: 'short', day: 'numeric' };
   if (yy !== new Date().getFullYear()) o.year = 'numeric';
-  return d.toLocaleDateString(undefined, o);
+  return d.toLocaleDateString(I18N.locale(), o);
 }
 
-const monthName = () => new Date().toLocaleDateString(undefined, { month: 'long' });
+const monthName = () => new Date().toLocaleDateString(I18N.locale(), { month: 'long' });
 
 function cardHTML(type, opts = {}) {
   const s = Store.state;
@@ -519,6 +520,7 @@ const Views = {
         <div class="list">
           ${row({ icon: 'moon', action: 'set-theme', t1: 'Theme', rv: { dark: 'Dark', light: 'Light', auto: 'Match device' }[s.theme] })}
           ${row({ icon: 'palette', action: 'set-accent', t1: 'App colour', rv: `<span class="swatch" style="background:${ACCENTS[s.accent][0]}" aria-hidden="true"></span>` })}
+          ${row({ icon: 'chat', action: 'set-lang', t1: 'Language', rv: esc(I18N.NAMES[I18N.pref] || 'English') })}
           ${row({ icon: 'eye', action: 'set-textsize', t1: 'Text size & motion', rv: { auto: 'Match phone', s: 'Small', m: 'Default', l: 'Large', xl: 'Extra large' }[s.textSize || 'auto'] })}
         </div>
 

@@ -118,7 +118,7 @@ const App = (() => {
   function pageHead() {
     const s = Store.state;
     const first = esc(String(Profiles.current().name || s.name || '').trim().split(' ')[0]);
-    const date = new Date().toLocaleDateString(undefined, { weekday: 'long', month: 'long', day: 'numeric' });
+    const date = new Date().toLocaleDateString(I18N.locale(), { weekday: 'long', month: 'long', day: 'numeric' });
     if (tab === 'home') {
       const h = new Date().getHours();
       const hi = h < 5 ? 'Hey night owl' : h < 12 ? 'Good morning' : h < 18 ? 'Good afternoon' : 'Good evening';
@@ -487,6 +487,21 @@ const App = (() => {
     });
   }
 
+  // language: english, french, or follow the phone
+  function openLang() {
+    const cur = I18N.pref;
+    const opts = [['auto', 'Match my phone', I18N.NAMES[navigator.language && /^fr/i.test(navigator.language) ? 'fr' : 'en']], ['en', 'English', ''], ['fr', 'Français', '']];
+    openSheet(`
+      ${head('Language')}
+      <div class="list sheet-list" role="radiogroup" aria-label="Language">${opts.map(([k, l, sub]) => `<button class="row pick" role="radio" aria-checked="${k === cur}" data-lang="${k}"><div class="rt"><div class="t1" lang="${k === 'auto' ? '' : k}">${l}</div>${sub ? `<div class="t2">${sub}</div>` : ''}</div>${k === cur ? '<span class="tick">' + CHECK + '</span>' : ''}</button>`).join('')}</div>`, root => {
+      root.addEventListener('click', e => {
+        const b = e.target.closest('[data-lang]');
+        if (!b || b.dataset.lang === cur) return;
+        I18N.set(b.dataset.lang);
+      });
+    });
+  }
+
   function openTextSize() {
     const s = Store.state;
     const opts = [['auto', 'Phone'], ['s', 'A−'], ['m', 'A'], ['l', 'A+'], ['xl', 'A++']];
@@ -720,7 +735,7 @@ const App = (() => {
   }
 
   // amount in the senders currency symbol
-  const theirMoney = (o) => esc((o.cur || Store.state.currency) + (o.amount / 100).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 }));
+  const theirMoney = (o) => esc((o.cur || Store.state.currency) + (o.amount / 100).toLocaleString(I18N.locale(), { minimumFractionDigits: 2, maximumFractionDigits: 2 }));
 
   // someone opened a link (or pasted one)
   function handleCode(o) {
@@ -1113,7 +1128,7 @@ const App = (() => {
   }
 
   // whats new
-  const VERSION = '4.6.2';
+  const VERSION = '4.7.1';
   function openWhatsNew() {
     openSheet(`
       ${head('What\'s new in Buckly ' + VERSION)}
@@ -1494,6 +1509,7 @@ const App = (() => {
       case 'open-pot': openPot(el.dataset.id); break;
       case 'set-theme': openTheme(); break;
       case 'set-textsize': openTextSize(); break;
+      case 'set-lang': openLang(); break;
       case 'set-accent': openAccent(); break;
       case 'lock-settings': openLockSettings(); break;
       case 'change-pin': openPinSetup(); break;

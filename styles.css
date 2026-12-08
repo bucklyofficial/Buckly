@@ -593,8 +593,8 @@ html.handoff-on .top, html.handoff-on .main, html.handoff-on .notif { visibility
 .wel-go { margin-top: 26px; font-size: calc(17px * var(--ts)); padding: 16px; }
 .picker { max-width: 520px; }
 .pick-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(110px, 1fr)); gap: 14px; }
-.pick { position: relative; display: flex; flex-direction: column; align-items: center; gap: 10px; padding: 16px 8px; border: 1px solid transparent; background: var(--panel); border-radius: 18px; }
-.pick:hover { border-color: var(--purple); }
+.pick-grid .pick { position: relative; display: flex; flex-direction: column; align-items: center; gap: 10px; padding: 16px 8px; border: 1px solid transparent; background: var(--panel); border-radius: 18px; }
+.pick-grid .pick:hover { border-color: var(--purple); }
 .pick-n { font-weight: 700; font-size: calc(14px * var(--ts)); max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .pick-l { position: absolute; top: 8px; right: 10px; font-size: calc(13px * var(--ts)); }
 .pin-switch { display: block; margin: 4px auto 0; }
@@ -1145,3 +1145,9 @@ html.calm *, html.calm *::before, html.calm *::after { animation-duration: .01ms
   #view { min-height: calc(100dvh - 74px); }
   #view > .foot-gap { flex-basis: 48px; }
 }
+
+/* language switch */
+.lang-sw { border: 1px solid var(--line); background: none; color: var(--text); font-weight: 800; font-size: calc(13px * var(--ts)); letter-spacing: .04em; padding: 8px 11px; border-radius: 10px; cursor: pointer; margin: 0 10px 0 auto; }
+.land-nav .lp-links { margin-left: auto; }
+.lang-sw:hover { border-color: var(--acc-hi); }
+.ob-lang { display: block; margin: 4px auto 0; font-size: calc(13px * var(--ts)); }

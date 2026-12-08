@@ -81,6 +81,7 @@ const Share = (() => {
   }
 
   function wrap(c, text, x, y, maxW, lh) {
+    text = I18N.t(text);
     const words = text.split(' ');
     let line = '';
     for (const w of words) {
@@ -245,7 +246,7 @@ const Wrapped = (() => {
       const s = new Date(now.getFullYear(), now.getMonth() - 1, 1);
       from = todayISO(s);
       to = todayISO(new Date(now.getFullYear(), now.getMonth(), 0));
-      label = s.toLocaleDateString(undefined, { month: 'long' });
+      label = s.toLocaleDateString(I18N.locale(), { month: 'long' });
     } else if (p === 'year') {
       from = now.getFullYear() + '-01-01';
       to = todayISO(now);
@@ -253,7 +254,7 @@ const Wrapped = (() => {
     } else {
       from = todayISO(new Date(now.getFullYear(), now.getMonth(), 1));
       to = todayISO(now);
-      label = now.toLocaleDateString(undefined, { month: 'long' });
+      label = now.toLocaleDateString(I18N.locale(), { month: 'long' });
     }
     return { from, to, label };
   }

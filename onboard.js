@@ -326,6 +326,7 @@ const Setup = (() => {
           ${Legal.checkboxHTML()}
           <button class="btn btn-p btn-w ob-next" data-ob="next" id="obStart" ${draft.agree ? '' : 'disabled'}>Get started</button>
           <button class="pin-forgot ob-move" data-ob="restore">Moving from another device? <b>Restore your Buckly</b></button>
+          <button class="pin-forgot ob-lang" data-setlang="${I18N.lang() === 'fr' ? 'en' : 'fr'}" lang="${I18N.lang() === 'fr' ? 'en' : 'fr'}">${I18N.lang() === 'fr' ? 'Switch to English' : 'Passer au français'}</button>
           ${Profiles.all().length > 1 ? '<button class="pin-forgot" data-ob="profiles">Switch profile</button>' : ''}
         </div>`;
         break;
@@ -696,6 +697,7 @@ const Landing = (() => {
       <header class="land-nav">
         <div class="brand"><span class="b-logo" aria-hidden="true">b</span><span class="brand-name">Buckly</span></div>
         <nav class="lp-links"><a data-go="features">Features</a><a data-go="families">Families</a><a data-go="privacy">Privacy</a><a data-go="faq">FAQ</a></nav>
+        <button class="lang-sw" data-setlang="${I18N.lang() === 'fr' ? 'en' : 'fr'}" lang="${I18N.lang() === 'fr' ? 'en' : 'fr'}" aria-label="${I18N.lang() === 'fr' ? 'Switch to English' : 'Passer au français'}">${I18N.lang() === 'fr' ? 'EN' : 'FR'}</button>
         <button class="btn btn-p land-cta" data-land="${ctaAct}">${needInstall() ? 'Get the app' : 'Create account'}</button>
       </header>
 

@@ -143,6 +143,38 @@
   </footer>
 
   <script>
+    // french if the app (or the phone) is set to french
+    (function () {
+      var p = 'auto'; try { p = localStorage.getItem('buckly:lang') || 'auto'; } catch (e) {}
+      var fr = p === 'fr' || (p === 'auto' && /^fr/i.test((navigator.languages && navigator.languages[0]) || navigator.language || ''));
+      if (!fr) return;
+      document.documentElement.lang = 'fr';
+      document.title = 'Page introuvable · Buckly';
+      var T = [
+        ['.nav-btn', 'Ouvrir Buckly'],
+        ['.code', 'Erreur 404 · Page introuvable'],
+        ['h1', 'Cette page a disparu. <span>Pas ton argent.</span>'],
+        ['p.sub', 'Le lien est peut-être vieux, coupé ou mal écrit. Tout ce qu\'il y a dans ton Buckly est encore en sécurité sur ton appareil.'],
+        ['.help', 'Tu as reçu ça d\'un lien de demande ou de transfert? Demande à la personne de le renvoyer, et assure-toi que le lien au complet a été copié.'],
+        ['footer > span:first-child', '© 2026 Buckly. Pas une banque.']
+      ];
+      T.forEach(function (x) { var el = document.querySelector(x[0]); if (el) el.innerHTML = x[1]; });
+      var btns = document.querySelectorAll('.btns .btn');
+      if (btns[0]) btns[0].lastChild.nodeValue = 'Retourner à Buckly';
+      if (btns[1]) btns[1].lastChild.nodeValue = 'Retour';
+      var links = document.querySelectorAll('footer .links a');
+      if (links[0]) links[0].textContent = 'Conditions';
+      if (links[1]) links[1].textContent = 'Confidentialité';
+      var tier = document.querySelector('.c3 .tier'); if (tier) tier.textContent = 'Page introuvable';
+      var lost = document.querySelector('.c3 .cf span'); if (lost) lost.textContent = 'PAGE PERDUE';
+      var ec = document.querySelector('.c3 .cb small'); if (ec) ec.textContent = 'Code d\'erreur';
+      document.querySelectorAll('.c1 .cb small, .c2 .cb small').forEach(function (e) { e.textContent = 'Compte chèques'; });
+      document.querySelectorAll('.c1 .cb b').forEach(function (e) { e.textContent = '4,04 $'; });
+      document.querySelectorAll('.c2 .cb b').forEach(function (e) { e.textContent = '40,40 $'; });
+      document.querySelectorAll('.c1 .cf span:first-child, .c2 .cf span:first-child').forEach(function (e) { e.textContent = 'MEMBRE BUCKLY'; });
+      var t1 = document.querySelector('.c1 .tier'); if (t1) t1.textContent = 'Or';
+      var t2 = document.querySelector('.c2 .tier'); if (t2) t2.textContent = 'Coucher de soleil';
+    })();
     var back = document.getElementById('back');
     if (history.length < 2 || !document.referrer || document.referrer.indexOf(location.host) < 0) back.hidden = true;
     back.addEventListener('click', function () { history.back(); });

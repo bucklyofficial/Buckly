@@ -1,11 +1,13 @@
 // Buckly - © 2026 Buckly. All rights reserved.
 // offline stuff
 // CHANGE VERSION EVERY UPDATE or phones keep the old one
-const VERSION = 'buckly-v34';
+const VERSION = 'buckly-v37';
 const SHELL = [
   './',
   './index.html',
   './styles.css',
+  './i18n.js',
+  './i18n-fr.js',
   './profiles.js',
   './legal.js',
   './fonts-license.txt',
@@ -83,10 +85,24 @@ self.addEventListener('fetch', e => {
     return;
   }
 
-  // everything else: cache first then update it
+  // app code (js, css, html): internet first so new pages never mix with old files.
+  // falls back to the saved copy when offline or if the internet is too slow
+  if (/\.(js|css|html|webmanifest)$/.test(url.pathname)) {
+    e.respondWith(
+      caches.open(VERSION).then(cache => {
+        const net = fetch(req, { cache: 'no-cache' }).then(res => { if (res.ok) cache.put(url.pathname.replace(/^.*\//, './'), res.clone()); return res; });
+        const slow = new Promise(r => setTimeout(r, 4000)).then(() => cache.match(req, { ignoreSearch: true }));
+        return Promise.race([net.catch(() => cache.match(req, { ignoreSearch: true })), slow.then(hit => hit || net)])
+          .then(r => r || net);
+      })
+    );
+    return;
+  }
+
+  // pictures and fonts: saved copy first (they rarely change), then refresh it
   e.respondWith(
     caches.open(VERSION).then(cache =>
-      cache.match(req).then(hit => {
+      cache.match(req, { ignoreSearch: true }).then(hit => {
         const net = fetch(req).then(res => { if (res.ok) cache.put(req, res.clone()); return res; }).catch(() => hit);
         return hit || net;
       })

@@ -209,9 +209,10 @@ const Lock = (() => {
         <button type="button" class="btn btn-p btn-w" id="fBack">Back to PIN</button>`;
       const word = box.querySelector('#fWord');
       const go = box.querySelector('#fGo');
-      word.addEventListener('input', () => { go.disabled = word.value.trim().toUpperCase() !== 'ERASE'; });
+      const ok = () => ['ERASE', 'EFFACER'].includes(word.value.trim().toUpperCase().normalize('NFD').replace(/[\u0300-\u036f]/g, ''));
+      word.addEventListener('input', () => { go.disabled = !ok(); });
       go.addEventListener('click', () => {
-        if (word.value.trim().toUpperCase() !== 'ERASE') return;
+        if (!ok()) return;
         Flow.deleteAccount();
       });
       box.querySelector('#fBack').addEventListener('click', showPad);

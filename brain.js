@@ -91,7 +91,7 @@ const Brain = (() => {
       return v;
     } catch (e) { return e === 1 ? 'div0' : null; }
   }
-  const fmt = v => (Math.round(v * 100) / 100).toLocaleString(undefined, { maximumFractionDigits: 2 });
+  const fmt = v => (Math.round(v * 100) / 100).toLocaleString(I18N.locale(), { maximumFractionDigits: 2 });
   const cash = cents => money(Math.round(cents));
 
   function maths(t, raw) {
@@ -173,7 +173,7 @@ const Brain = (() => {
       const days = Math.round(n * PER[per]);
       const unit = per.replace(/ly$/, '').replace('dai', 'day').replace('wk', 'week');
       const when = new Date(); when.setDate(when.getDate() + days);
-      return res(`Saving ${b(cash(step))} a ${unit}, you'll have ${b(cash(goal))} in ${b(niceTime(days))}${niceTime(days).endsWith(unit + 's') ? '' : ` (${n} ${unit}${n === 1 ? '' : 's'})`}, around ${b(when.toLocaleDateString(undefined, { month: 'long', day: 'numeric', year: when.getFullYear() !== new Date().getFullYear() ? 'numeric' : undefined }))}.<br><br>${pick('plan', ['Want to make it happen? Make a pot and Buck Yourself every ' + unit + '.', 'Tip: save it right when money comes in, so you don\'t miss it.', 'Stay consistent and you\'ve got this 💪'])}`, pot);
+      return res(`Saving ${b(cash(step))} a ${unit}, you'll have ${b(cash(goal))} in ${b(niceTime(days))}${niceTime(days).endsWith(unit + 's') ? '' : ` (${n} ${unit}${n === 1 ? '' : 's'})`}, around ${b(when.toLocaleDateString(I18N.locale(), { month: 'long', day: 'numeric', year: when.getFullYear() !== new Date().getFullYear() ? 'numeric' : undefined }))}.<br><br>${pick('plan', ['Want to make it happen? Make a pot and Buck Yourself every ' + unit + '.', 'Tip: save it right when money comes in, so you don\'t miss it.', 'Stay consistent and you\'ve got this 💪'])}`, pot);
     }
     // how much a week to get 1000 by june
     if (amts.length >= 1 && (dl || /how much/.test(low)) && /how much|need to|should i|have to/.test(low)) {
@@ -258,7 +258,7 @@ const Brain = (() => {
     { id: 'bored', w: ['i am bored', 'bored', 'nothing to do'],
       a: () => res(pick('bored', ['Want a challenge? Try a no-spend day today and Buck Yourself what you would have spent 💪', 'Let\'s make it fun: ask me for a money fact or a joke!', 'Perfect time to set a savings goal. What are you saving for?']), [], ['Fun money fact', 'Tell me a joke', 'Money tips']) },
     { id: 'time', w: ['what time is it', 'the time', 'what is the time', 'what day is it', 'what is the date', 'todays date', 'what is today'],
-      a: () => { const d = new Date(); return res(`It's ${b(d.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }))} on ${b(d.toLocaleDateString(undefined, { weekday: 'long', month: 'long', day: 'numeric' }))}.`); } },
+      a: () => { const d = new Date(); return res(`It's ${b(d.toLocaleTimeString(I18N.locale(), { hour: 'numeric', minute: '2-digit' }))} on ${b(d.toLocaleDateString(I18N.locale(), { weekday: 'long', month: 'long', day: 'numeric' }))}.`); } },
     { id: 'weather', w: ['weather', 'temperature', 'is it cold', 'is it hot', 'will it rain'],
       a: () => res('I can\'t check the weather since I stay offline to keep your stuff private. But I can tell you if your wallet is looking sunny ☀️', [], ['Spent this month']) },
     { id: 'robux', w: ['robux', 'vbucks', 'v bucks', 'skins', 'game pass', 'battle pass', 'gift card'],
@@ -277,7 +277,7 @@ const Brain = (() => {
     { id: 'emergency', def: false, w: ['emergency fund', 'rainy day fund', 'emergency savings', 'rainy day'], q: 'What is an emergency fund?',
       a: () => { const m = avgMonthlySpend(); const sav = Store.state.savings; return res(`An emergency fund is money you keep just for surprises, like a broken phone or car repair, so you don't have to borrow.${kid() ? '' : ' A common goal is 3 to 6 months of spending.'}${m && !kid() ? `<br><br>You spend about ${b(cash(m))} a month, so 3 months is about ${b(cash(m * 3))}. You have ${b(cash(sav))} in Family Savings${sav >= m * 3 ? ', you\'re covered 🙌' : ', about ' + (Math.round(sav / m * 10) / 10) + ' months'}.` : ''}`, [{ label: 'Buck Yourself', action: 'buck' }]); } },
     { id: 'compound', w: ['compound interest', 'compounding', 'compound'], q: 'What is compound interest?',
-      a: () => { let v = 1000; for (let i = 0; i < 10; i++) v *= 1.05; return res(`Compound interest is when you earn interest on your interest too, so your money snowballs ⛄<br><br>Example: ${b('$1,000')} earning 5% a year turns into about ${b('$' + fmt(v))} after 10 years, without adding a cent. Starting early is the secret.`); } },
+      a: () => { let v = 1000; for (let i = 0; i < 10; i++) v *= 1.05; return res(`Compound interest is when you earn interest on your interest too, so your money snowballs ⛄<br><br>Example: ${b(cash(100000))} earning 5% a year turns into about ${b(cash(v * 100))} after 10 years, without adding a cent. Starting early is the secret.`); } },
     { id: 'interest', def: true, w: ['interest', 'interest rate', 'apr'], q: 'What is interest?',
       a: () => res('Interest is what money costs, or what it earns. When you ' + b('borrow') + ', you pay extra back (interest). When you ' + b('save') + ' in a bank account, the bank pays you a little extra.', [], ['What is compound interest?']) },
     { id: 'credit', w: ['credit score', 'credit rating', 'credit history', 'build credit'], q: 'What is a credit score?',
