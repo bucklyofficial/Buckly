@@ -20,6 +20,146 @@
   <meta property="og:image" content="icon-512.png">
   <meta name="twitter:card" content="summary">
   <meta name="twitter:site" content="@BucklyOfficial">
+  <!-- crash screen: lives right here so it still works even if the rest of the app can't load -->
+  <style>
+    .crash { position: fixed; inset: 0; z-index: 2147483000; display: grid; place-items: center; overflow-y: auto; padding: calc(env(safe-area-inset-top, 0px) + 24px) 22px calc(env(safe-area-inset-bottom, 0px) + 24px);
+      background: #0e0b14; color: #f5f2fa; font-family: 'Inter', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif; -webkit-font-smoothing: antialiased; text-align: center; -webkit-user-select: text; user-select: text; }
+    .crash.light { background: #f4f2f8; color: #17131e; }
+    .crash-in { width: 100%; max-width: 380px; }
+    .crash-ic { position: relative; width: 84px; height: 84px; margin: 0 auto 22px; border-radius: 24px; display: grid; place-items: center; font-weight: 900; font-size: 58px; color: #fff; padding-bottom: 8px;
+      background: linear-gradient(155deg, var(--ca-hi, #a66bff), var(--ca-2, #6a22e0)); box-shadow: 0 18px 50px rgba(0, 0, 0, .35); }
+    .crash-ic i { position: absolute; right: -8px; bottom: -8px; width: 32px; height: 32px; border-radius: 50%; background: #ffb020; color: #2a1d05; font-style: normal; font-size: 20px; font-weight: 900; display: grid; place-items: center; border: 3px solid #0e0b14; }
+    .crash.light .crash-ic i { border-color: #f4f2f8; }
+    .crash h1 { margin: 0 0 10px; font-size: 25px; font-weight: 800; letter-spacing: -.025em; line-height: 1.2; }
+    .crash p { margin: 0 0 22px; color: #8e869e; font-size: 15px; line-height: 1.55; }
+    .crash.light p { color: #6e6780; }
+    .crash-safe { display: flex; gap: 12px; align-items: center; text-align: left; margin: 0 0 22px; padding: 13px 14px; border-radius: 14px; background: rgba(51, 209, 122, .12); border: 1px solid rgba(51, 209, 122, .3); font-size: 14px; line-height: 1.45; }
+    .crash-safe svg { width: 22px; height: 22px; flex: none; fill: none; stroke: #33d17a; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
+    .crash button { display: block; width: 100%; border: 0; cursor: pointer; font: inherit; font-weight: 700; font-size: 16px; padding: 15px; border-radius: 14px; margin-top: 10px; }
+    .crash .cr-p { background: var(--ca, #8b3dff); color: #fff; }
+    .crash .cr-g { background: #201a2b; color: inherit; }
+    .crash.light .cr-g { background: #eeeaf5; }
+    .crash .cr-t { background: none; color: #8e869e; font-size: 14px; font-weight: 600; padding: 10px; }
+    .crash pre { display: none; text-align: left; white-space: pre-wrap; word-break: break-word; font-size: 12px; line-height: 1.5; background: rgba(127, 127, 127, .12); border-radius: 12px; padding: 12px; margin: 8px 0 0; max-height: 180px; overflow: auto; }
+    .crash.open pre { display: block; }
+    .crash small { display: block; margin-top: 18px; color: #8e869e; font-size: 12.5px; line-height: 1.5; }
+    .crash small a { color: inherit; font-weight: 700; }
+  </style>
+  <script>
+    // if something breaks, show a friendly screen instead of a blank one
+    // money data lives in localStorage + the browsers database, so reloading or clearing the app cache never touches it
+    window.BucklyCrash = (function () {
+      var ready = false, shown = false, recent = [];
+      var A = { purple: ['#8b3dff', '#6a22e0', '#a66bff'], pink: ['#ff3d8b', '#d61f6b', '#ff70a9'], teal: ['#12c2ad', '#0a9484', '#45dcc9'], orange: ['#ff7a1a', '#d65f00', '#ff9c52'], blue: ['#3d7bff', '#1f55d6', '#71a0ff'], green: ['#22c55e', '#15963f', '#55db86'] };
+      function me() {
+        try {
+          var act = localStorage.getItem('buckme:active') || 'main';
+          var list = JSON.parse(localStorage.getItem('buckme:profiles') || '[]');
+          return list.filter(function (p) { return p.id === act; })[0] || { key: 'buckme:v2', name: '' };
+        } catch (e) { return { key: 'buckme:v2', name: '' }; }
+      }
+      function state() { try { return JSON.parse(localStorage.getItem(me().key) || 'null'); } catch (e) { return null; } }
+      function esc(s) { return String(s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
+
+      function show(err) {
+        if (shown) return;
+        shown = true;
+        var st = state() || {}, p = me();
+        var light = st.theme === 'light' || (st.theme === 'auto' && matchMedia('(prefers-color-scheme: light)').matches);
+        var ac = A[st.accent] || A.purple;
+        var detail = (err && (err.stack || err.message)) || String(err || 'Unknown error');
+        var ver = (window.App && App.VERSION) || '';
+        var info = 'Buckly ' + ver + '\n' + new Date().toISOString() + '\n' + navigator.userAgent + '\n\n' + detail;
+        var hasData = !!(st && st.tx && st.tx.length);
+        var el = document.createElement('div');
+        el.className = 'crash' + (light ? ' light' : '');
+        el.setAttribute('role', 'alertdialog');
+        el.style.setProperty('--ca', ac[0]); el.style.setProperty('--ca-2', ac[1]); el.style.setProperty('--ca-hi', ac[2]);
+        el.innerHTML =
+          '<div class="crash-in">' +
+          '<div class="crash-ic">b<i>!</i></div>' +
+          '<h1>Something went wrong</h1>' +
+          '<p>Buckly hit a problem it couldn\'t handle. Sorry about that' + (p.name ? ', ' + esc(p.name.split(' ')[0]) : '') + '.</p>' +
+          '<div class="crash-safe"><svg viewBox="0 0 24 24"><path d="M12 3 4.5 6v5.5c0 4.5 3.2 8.3 7.5 9.5 4.3-1.2 7.5-5 7.5-9.5V6z"/><path d="m8.8 12.2 2.3 2.3 4.2-4.6"/></svg><span><b>Your money data is safe.</b> It\'s saved on this device and nothing was lost.</span></div>' +
+          '<button class="cr-p" data-c="reload">Reload Buckly</button>' +
+          '<button class="cr-g" data-c="fresh">Clear app cache and reload</button>' +
+          (hasData ? '<button class="cr-g" data-c="save">Save a copy of my data</button>' : '') +
+          '<button class="cr-t" data-c="details">Show error details</button>' +
+          '<pre>' + esc(info) + '</pre>' +
+          '<small>Still stuck? Send the error details to <a href="https://x.com/BucklyOfficial" target="_blank" rel="noopener">@BucklyOfficial</a> on X and we\'ll help.</small>' +
+          '</div>';
+        (document.body || document.documentElement).appendChild(el);
+        el.addEventListener('click', function (e) {
+          var b = e.target.closest('[data-c]');
+          if (!b) return;
+          var c = b.getAttribute('data-c');
+          if (c === 'reload') location.reload();
+          else if (c === 'fresh') {
+            b.textContent = 'Clearing…';
+            // only the app files get cleared. money data stays
+            var jobs = [];
+            if (window.caches) jobs.push(caches.keys().then(function (k) { return Promise.all(k.map(function (n) { return caches.delete(n); })); }));
+            if (navigator.serviceWorker) jobs.push(navigator.serviceWorker.getRegistrations().then(function (r) { return Promise.all(r.map(function (x) { return x.unregister(); })); }));
+            Promise.all(jobs).catch(function () {}).then(function () { location.reload(); });
+          }
+          else if (c === 'save') {
+            var data = { app: 'buckly', kind: 'backup', v: 3, created: Date.now(), profile: { name: p.name, username: p.username, avatar: p.avatar, kind: p.kind || 'adult' }, data: state() };
+            var a = document.createElement('a');
+            a.href = URL.createObjectURL(new Blob([JSON.stringify(data)], { type: 'application/json' }));
+            a.download = 'Buckly Backup ' + new Date().toISOString().slice(0, 10) + '.json';
+            document.body.appendChild(a); a.click(); a.remove();
+            b.textContent = 'Saved ✓';
+          }
+          else if (c === 'details') {
+            el.classList.toggle('open');
+            if (el.classList.contains('open')) {
+              b.textContent = 'Copy error details';
+              b.setAttribute('data-c', 'copy');
+            }
+          }
+          else if (c === 'copy') {
+            try { navigator.clipboard.writeText(info).then(function () { b.textContent = 'Copied ✓'; }); } catch (x) {}
+          }
+        });
+      }
+
+      function ours(e) {
+        // ignore errors from browser extensions or other sites
+        var f = (e && e.filename) || '';
+        return !f || f.indexOf(location.origin) === 0;
+      }
+      function hit(err) {
+        // before the app is up, any error means a blank screen, so show it right away
+        if (!ready) return show(err);
+        // after that, only if things keep breaking (one small glitch shouldn't block the app)
+        var now = Date.now();
+        recent = recent.filter(function (t) { return now - t < 20000; });
+        recent.push(now);
+        if (recent.length >= 3) show(err);
+      }
+
+      window.addEventListener('error', function (e) {
+        // a script or stylesheet of ours failed to load
+        if (e.target && e.target !== window && (e.target.tagName === 'SCRIPT' || e.target.tagName === 'LINK')) {
+          if (!ready) show(new Error('Couldn\'t load ' + (e.target.src || e.target.href)));
+          return;
+        }
+        if (!ours(e) || (e.message === 'Script error.' && ready)) return;
+        hit(e.error || new Error(e.message));
+      }, true);
+      window.addEventListener('unhandledrejection', function (e) {
+        var r = e.reason;
+        if (r && (r.name === 'AbortError' || r.name === 'NotAllowedError')) return;
+        if (ready) hit(r instanceof Error ? r : new Error(String(r)));
+      });
+      // if the app hasnt started after a while, something went wrong
+      window.addEventListener('load', function () {
+        setTimeout(function () { if (!ready) show(new Error('Buckly didn\'t finish starting')); }, 8000);
+      });
+
+      return { show: show, ready: function () { ready = true; }, get isReady() { return ready; } };
+    })();
+  </script>
   <link rel="stylesheet" href="styles.css">
 </head>
 <body>

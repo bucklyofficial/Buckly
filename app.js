@@ -46,7 +46,11 @@ const App = (() => {
     window.scrollTo(0, 0);
   }
 
+  // if a screen fails to draw, show the crash screen instead of a blank page
   function render() {
+    try { draw(); } catch (e) { if (window.BucklyCrash) BucklyCrash.show(e); else throw e; }
+  }
+  function draw() {
     document.querySelectorAll('#tabs a').forEach(a => {
       const on = a.dataset.tab === tab;
       a.classList.toggle('active', on);
@@ -1001,7 +1005,7 @@ const App = (() => {
   }
 
   // whats new
-  const VERSION = '4.2';
+  const VERSION = '4.2.1';
   function openWhatsNew() {
     openSheet(`
       ${head('What\'s new in Buckly ' + VERSION)}
@@ -1494,4 +1498,9 @@ const App = (() => {
     openSheet, closeSheet, notify, render, handoff, promptInstall, cheer, shareLink, copyText };
 })();
 
-App.start();
+try {
+  App.start();
+  if (window.BucklyCrash) BucklyCrash.ready();
+} catch (e) {
+  if (window.BucklyCrash) BucklyCrash.show(e); else throw e;
+}
