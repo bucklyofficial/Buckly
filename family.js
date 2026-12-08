@@ -156,6 +156,7 @@ const Family = (() => {
     Store.set('kid', k);
     const [, icon, name] = fresh[fresh.length - 1];
     setTimeout(() => { App.notify(`Badge unlocked: ${icon} ${name}`, { label: 'See', fn: openBadges }); App.cheer('goal'); }, 500);
+    Inbox.add(`Badge unlocked: ${icon} ${name}`, { kind: 'goal', key: 'badge:' + name, go: { a: 'kid-badges' } });
   }
 
   function openBadges() {
@@ -637,6 +638,7 @@ const Family = (() => {
         k.al = x.al || null;
         Store.set('kid', k);
         App.notify('Got new chores and allowance from ' + (k.parentName || 'your parent'));
+        Inbox.add('New chores and allowance from ' + (k.parentName || 'your parent'), { kind: 'family', go: { tab: 'home' } });
         return;
       }
       k.used = k.used || [];
@@ -645,6 +647,7 @@ const Family = (() => {
       if (k.used.length > 300) k.used = k.used.slice(-300);
       if (x.ref) { const a = (k.asks || []).find(q => q.id === x.ref); if (a) a.st = 'paid'; }
       giveMoney(Math.round(x.a), x.w, x.n, x.ref && k.chores.some(c => c.id === x.ref) ? x.ref : '');
+      Inbox.add(`${k.parentName || 'Your parent'} sent you ${moneyText(Math.round(x.a))}${x.n ? ' for ' + x.n : ''} 🎉`, { kind: 'money', go: { tab: 'activity' } });
       App.openSheet(`<div class="grab"></div><div class="sh"><h2>Money in! 🎉</h2><button class="x" data-action="close" aria-label="Close">✕</button></div>
         <div class="req-card"><span class="av" style="background:var(--green)">${esc((k.parentName || 'P')[0])}</span>
           <div><div class="t2">${esc(k.parentName || 'Your parent')} sent you</div><div class="num big-n">${money(Math.round(x.a))}</div><div class="t2">${KIND[x.w] || 'Money'}${x.n ? ' · ' + esc(x.n) : ''}</div></div></div>
@@ -659,6 +662,7 @@ const Family = (() => {
       const k = findKid(x.k);
       if (!k) { App.notify('That\'s from a kid who isn\'t added in your Buckly. Add them in More, then Your kids.'); return; }
       const what = x.t === 'ask' ? `${esc(x.kn || k.name)} is asking for` : `${esc(x.kn || k.name)} finished a chore`;
+      Inbox.add(x.t === 'ask' ? `${x.kn || k.name} asked for ${moneyText(Math.round(x.a))}${x.n ? ' for ' + x.n : ''}` : `${x.kn || k.name} finished "${x.n || 'a chore'}" (${moneyText(Math.round(x.a))})`, { kind: 'family', key: 'kid:' + x.id, go: { a: 'kids' } });
       App.openSheet(`<div class="grab"></div><div class="sh"><h2>${x.t === 'ask' ? 'Money ask' : 'Chore done'}</h2><button class="x" data-action="close" aria-label="Close">✕</button></div>
         <div class="req-card"><span class="av" style="background:var(--purple)">${esc((k.name || '?')[0])}</span>
           <div><div class="t2">${what}</div><div class="num big-n">${money(Math.round(x.a))}</div><div class="t2">${esc(x.n || '')}</div></div></div>
@@ -681,6 +685,7 @@ const Family = (() => {
     k.parentUser = String(x.pu || '').slice(0, 15);
     Store.set('kid', k);
     App.notify('Paired with ' + k.parentName + ' 🎉');
+    Inbox.add('Paired with ' + k.parentName + ' 🎉 Money they send shows up here', { kind: 'family' });
     return true;
   }
 

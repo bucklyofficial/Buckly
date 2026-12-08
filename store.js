@@ -159,7 +159,7 @@ const Store = (() => {
     tx: [], savings: 0, target: 0, lockSavings: false,
     card: 'standard', unlocked: ['standard'],
     repeats: [], hideBal: false, sound: true, seen: 0,
-    pots: [], theme: 'dark', accent: 'purple', iou: [], kid: null, parent: null, backupAt: 0, backupSnooze: 0, textSize: 'auto', calm: false,
+    pots: [], theme: 'dark', accent: 'purple', iou: [], kid: null, parent: null, backupAt: 0, backupSnooze: 0, textSize: 'auto', calm: false, inbox: [], inboxStarted: false, inboxVer: '',
     last4: String(Math.floor(1000 + Math.random() * 9000))
   });
 
@@ -182,6 +182,15 @@ const Store = (() => {
     if (['dark', 'light', 'auto'].includes(d.theme)) s.theme = d.theme;
     if (['auto', 's', 'm', 'l', 'xl'].includes(d.textSize)) s.textSize = d.textSize;
     s.calm = d.calm === true;
+    s.inboxStarted = d.inboxStarted === true;
+    s.inboxVer = typeof d.inboxVer === 'string' ? d.inboxVer.slice(0, 12) : '';
+    if (Array.isArray(d.inbox)) {
+      s.inbox = d.inbox.filter(x => x && typeof x.msg === 'string').slice(0, 60).map(x => ({
+        id: String(x.id || uid()), t: Number(x.t) || Date.now(), msg: x.msg.slice(0, 160), kind: String(x.kind || 'info').slice(0, 12),
+        read: x.read === true, key: String(x.key || '').slice(0, 80),
+        go: x.go && typeof x.go === 'object' ? { a: String(x.go.a || '').slice(0, 30), id: String(x.go.id || '').slice(0, 40), tab: String(x.go.tab || '').slice(0, 12) } : null
+      }));
+    }
     if (ACCENTS[d.accent]) s.accent = d.accent;
     // kid mode + parent stuff (family.js looks after whats inside)
     if (d.kid && typeof d.kid === 'object') {

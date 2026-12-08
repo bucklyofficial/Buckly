@@ -80,7 +80,7 @@ const Flow = (() => {
     if (sw) sw.addEventListener('click', () => { document.removeEventListener('keydown', key); el.remove(); picker(); });
   }
 
-  // ---------- who's using buckme ----------
+  // ---------- who's using buckly ----------
   function picker() {
     document.documentElement.classList.add('locked');
     const me = Profiles.current();
@@ -635,7 +635,6 @@ const Landing = (() => {
   ];
 
   const FAQ = [
-    ['Wasn\'t this called BuckMe?', 'Yes! BuckMe is now Buckly. Same app, same features, new name. If you already use it, everything you saved is still there. Nothing to do.'],
     ['Is Buckly a bank?', 'No. Buckly is a money tracking app. It doesn\'t hold, move or store real money. You add what comes in and goes out, and Buckly keeps score, plans ahead and helps you save.'],
     ['Is it really free?', 'Yes. No subscriptions, no ads and nothing to unlock with a credit card.'],
     ['Where is my data stored?', 'Only on your device. There\'s no account server, so nothing you enter is uploaded, shared or sold. You can download a backup any time.'],
@@ -703,7 +702,7 @@ const Landing = (() => {
       <main id="lpMain">
       <section class="land-hero">
         <div class="land-copy">
-          ${Invite.inviter() ? `<div class="lp-pill lp-invite"><span>👋</span>${esc(Invite.inviter())} invited you to Buckly</div>` : '<div class="lp-pill"><span>New</span>BuckMe is now Buckly</div>'}
+          ${Invite.inviter() ? `<div class="lp-pill lp-invite"><span>👋</span>${esc(Invite.inviter())} invited you to Buckly</div>` : '<div class="lp-pill"><span>New</span>Notifications and Share Buckly are here</div>'}
           <h1 class="land-h1">Spend smarter.<br><span>Save harder.</span></h1>
           <p class="land-p">Buckly is the free money app that makes saving feel like a game. Track every buck, grow your Family Savings, unlock new cards and teach your kids to save. No sign-up needed.</p>
           <div class="land-btns">

@@ -74,6 +74,7 @@ const App = (() => {
 
   Store.subscribe(() => {
     applyTheme();
+    Inbox.paint();
     Family.badgeCheck();
     // dont kick them out of the search box
     if (tab === 'activity' && document.activeElement && document.activeElement.id === 'search') listActivity();
@@ -82,6 +83,7 @@ const App = (() => {
     if (hit.length) {
       const m = hit[hit.length - 1];
       setTimeout(() => { notify(`Goal reached: ${m.name}. ${CARDS[m.card].name} card unlocked in Perks`, { label: 'Share', fn: () => shareCard(m.card) }); cheer('goal'); }, 400);
+      Inbox.add(`Goal reached: ${m.name} 🎉 The ${CARDS[m.card].name} card is unlocked in Perks`, { kind: 'goal', key: 'ms:' + m.name, go: { tab: 'savings' } });
     }
   });
 
@@ -294,8 +296,17 @@ const App = (() => {
     const b = Store.state.budget;
     if (!b) return '';
     const after = spentNow();
-    if (before <= b && after > b) return `Over your ${monthName()} budget by ${moneyText(after - b)}`;
-    if (before < b * 0.8 && after >= b * 0.8) return `Heads up: ${Math.floor(after / b * 100)}% of your ${monthName()} budget used. ${moneyText(b - after)} left`;
+    const mk = todayISO().slice(0, 7);
+    if (before <= b && after > b) {
+      const w = `Over your ${monthName()} budget by ${moneyText(after - b)}`;
+      setTimeout(() => Inbox.add(w, { kind: 'budget', key: 'over:' + mk, go: { a: 'set-budget' } }), 0);
+      return w;
+    }
+    if (before < b * 0.8 && after >= b * 0.8) {
+      const w = `Heads up: ${Math.floor(after / b * 100)}% of your ${monthName()} budget used. ${moneyText(b - after)} left`;
+      setTimeout(() => Inbox.add(w, { kind: 'budget', key: '80:' + mk, go: { a: 'set-budget' } }), 0);
+      return w;
+    }
     return '';
   }
 
@@ -418,7 +429,7 @@ const App = (() => {
         Store.potMove(p.id, a, true);
         closeSheet();
         const np = Store.state.pots.find(x => x.id === p.id);
-        if (np && np.target && !hitBefore && np.saved >= np.target) { notify(p.name + ' goal hit!'); cheer('goal'); }
+        if (np && np.target && !hitBefore && np.saved >= np.target) { notify(p.name + ' goal hit!'); cheer('goal'); Inbox.add(`${p.name} pot goal hit! 🎯 You saved ${moneyText(np.target)}`, { kind: 'goal', go: { tab: 'savings' } }); }
         else { notify(moneyText(a) + ' moved to ' + p.name); cheer('in'); }
       });
       $('#takeP', root).addEventListener('click', () => {
@@ -568,6 +579,7 @@ const App = (() => {
     waitingSW = w;
     render();
     notify('A new version of Buckly is ready', { label: 'Update', fn: applyUpdate });
+    Inbox.add('A new version of Buckly is ready. Tap to update', { kind: 'update', key: 'sw:' + Date.now().toString().slice(0, 7), go: { a: 'apply-update' } });
   }
   function applyUpdate() {
     if (!waitingSW) { location.reload(); return; }
@@ -708,6 +720,7 @@ const App = (() => {
           Store.addIou({ req: o.id, from: o.from, amount: o.amount, note: o.note, cur: o.cur });
           closeSheet();
           notify('Added. You owe ' + o.from + ' ' + (o.cur || Store.state.currency) + (o.amount / 100).toFixed(2));
+          Inbox.add(`${o.from} asked you for ${(o.cur || Store.state.currency) + (o.amount / 100).toFixed(2)}${o.note ? ' for ' + o.note : ''}`, { kind: 'money', go: { a: 'you-owe' } });
         });
       });
       return;
@@ -731,6 +744,7 @@ const App = (() => {
         Store.paidBack(t.id);
         closeSheet();
         notify(o.from + ' paid you back ' + moneyText(t.amount));
+        Inbox.add(`${o.from} paid you back ${moneyText(t.amount)} 💸`, { kind: 'money', go: { tab: 'activity' } });
         cheer('in');
       });
     });
@@ -1077,14 +1091,14 @@ const App = (() => {
   }
 
   // whats new
-  const VERSION = '4.4';
+  const VERSION = '4.5.1';
   function openWhatsNew() {
     openSheet(`
       ${head('What\'s new in Buckly ' + VERSION)}
-      <div class="rename-box"><b>BuckMe is now Buckly</b><span>Same app, new name. Your money, savings, profiles and settings are all still here. Nothing to do.</span></div>
-      <p class="hint" style="margin:0 0 14px;text-align:left">New in 4.4: easier to use for everyone. Plus everything from before:</p>
+      <p class="hint" style="margin:0 0 14px;text-align:left">New in 4.5: notification center. Plus everything from before:</p>
       <div class="list sheet-list">
         ${[
+          ['bell', 'Notifications', 'Tap the bell in the top corner to see goals, money alerts, budget warnings and reminders. Read all or clear all any time.'],
           ['eye', 'Text size & motion', 'Make text bigger or smaller (or match your iPhone), and turn off animations. More, then Text size & motion. Works with screen readers and keyboards too.'],
           ['share', 'Share Buckly', 'Invite friends with a QR code card, a link or a story image. More, then Share Buckly.'],
           ['save', 'Backup & move', 'Password-locked backups, a reminder when it\'s been a while, and move links with a QR code to go from phone to PC or a new phone. More, then Backup & move.'],
@@ -1408,6 +1422,7 @@ const App = (() => {
       case 'export': case 'backup': Move.open(); break;
       case 'backup-now': Move.backupNow(); break;
       case 'invite': Invite.open(); break;
+      case 'inbox': Inbox.open(); break;
       case 'backup-later': Backup.snooze(); render(); notify('OK, I\'ll remind you next week'); break;
       case 'import': if (Family.isKid()) { Family.parentGate(() => Move.restoreMenu()); break; } Move.restoreMenu(); break;
       case 'reset': if (Family.isKid()) { Family.parentGate(() => { openReset(); }); break; } openReset(); break;
@@ -1540,7 +1555,8 @@ const App = (() => {
       }
       // add any repeats that are due
       const due = Store.runRepeats();
-      if (due) setTimeout(() => notify(due + (due === 1 ? ' repeat was' : ' repeats were') + ' added'), 500);
+      if (due) { setTimeout(() => notify(due + (due === 1 ? ' repeat was' : ' repeats were') + ' added'), 500); Inbox.add(due + (due === 1 ? ' repeat was' : ' repeats were') + ' added to your transactions', { kind: 'repeat', go: { tab: 'activity' } }); }
+      Inbox.check();
       // show whats new once (only for people who already used it)
       // just restored from a backup or move link
       let restored = false;
@@ -1548,6 +1564,7 @@ const App = (() => {
       if (restored) {
         Store.set('seen', 10);
         setTimeout(() => notify('Welcome back! Your Buckly is restored 🎉', Lock.isOn() ? null : { label: 'Add a PIN', fn: () => openLockSettings() }), 400);
+        Inbox.add('Your Buckly was restored 🎉' + (Lock.isOn() ? '' : ' Tap to add a PIN'), { kind: 'backup', go: Lock.isOn() ? null : { a: 'lock-settings' } });
       }
       // a move link is waiting
       if (!code && !fcode && !restored && Move.checkPending()) return;
@@ -1570,14 +1587,26 @@ const App = (() => {
     document.addEventListener('visibilitychange', () => {
       if (document.hidden || document.documentElement.classList.contains('locked')) return;
       const n = Store.runRepeats();
-      if (n) notify(n + (n === 1 ? ' repeat was' : ' repeats were') + ' added');
+      if (n) { notify(n + (n === 1 ? ' repeat was' : ' repeats were') + ' added'); Inbox.add(n + (n === 1 ? ' repeat was' : ' repeats were') + ' added to your transactions', { kind: 'repeat', go: { tab: 'activity' } }); }
+      Inbox.check();
       if (sheet.hidden) render();
       // look for updates every 30 mins or so
       if (Date.now() - lastCheck > 30 * 60000) checkUpdate(false);
     });
   }
 
-  return { activity, isInstalled, start, VERSION, hasUpdate: () => !!waitingSW,
+  // run a button action from code (the notification center uses this)
+  function run(action, id) {
+    const b = document.createElement('button');
+    b.hidden = true;
+    b.dataset.action = action;
+    if (id) b.dataset.id = id;
+    document.body.appendChild(b);
+    b.click();
+    b.remove();
+  }
+
+  return { activity, isInstalled, start, VERSION, run, hasUpdate: () => !!waitingSW,
     openSheet, closeSheet, notify, render, handoff, promptInstall, cheer, shareLink, copyText };
 })();
 

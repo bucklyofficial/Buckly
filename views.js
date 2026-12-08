@@ -16,6 +16,7 @@ const ICON = {
   phone: '<rect x="7" y="3" width="10" height="18" rx="2.5"/><path d="M11 17.5h2"/>',
   save: '<path d="M12 4v11M7 10l5 5 5-5M5 20h14"/>',
   check: '<path d="m5 12.5 4.5 4.5L19 7.5"/>',
+  bell: '<path d="M6 16.5V11a6 6 0 0 1 12 0v5.5l1.5 2h-15z"/><path d="M10 20.5a2.2 2.2 0 0 0 4 0"/>',
   close: '<path d="M6 6l12 12M18 6 6 18"/>',
   open: '<path d="M12 20V9M7 14l5-5 5 5M5 4h14"/>',
   repeat: '<path d="M17 3l3 3-3 3M20 6H8a4 4 0 0 0-4 4v1M7 21l-3-3 3-3M4 18h12a4 4 0 0 0 4-4v-1"/>',

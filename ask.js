@@ -129,8 +129,6 @@ const Ask = (() => {
   // questions about the app. most need a word like "app", "buckly", "it" or "you"
   // so money questions like "how much did my kid spend" still go to the money answers
   const ABOUT = [
-    { w: ['buckme', 'buck me', 'new name', 'renamed', 'name change', 'old name'], any: true,
-      a: () => ans('BuckMe is now Buckly! Same app, new name. Your money, savings, profiles and settings are all still here.') },
     { w: ['kid', 'kids', 'kid friendly', 'child', 'children', 'family friendly', 'teen', 'teens', 'teenager', 'parent', 'parents', 'age', 'old enough'],
       a: () => Family.isKid()
         ? ans('Yep! You\'re in Kid mode. Your parent sends your allowance, you earn more by doing chores, and you choose how much to save. No ads and no real money.')
@@ -160,7 +158,7 @@ const Ask = (() => {
   ];
   function about(t) {
     const appy = / (app|apps|buckly|this app|is this|is it|does it|can it|will it|are you|do you|can you|you guys) /.test(t);
-    if (/ (kid|kids|family|child|children) (friendly|safe) | safe for (kids|children|my kid|my kids|my child) /.test(t)) return ABOUT[1].a();
+    if (/ (kid|kids|family|child|children) (friendly|safe) | safe for (kids|children|my kid|my kids|my child) /.test(t)) return ABOUT.find(x => x.w.includes('kid friendly')).a();
     for (const x of ABOUT) if ((x.any || appy) && has(t, x.w)) return x.a();
     return null;
   }
@@ -355,6 +353,7 @@ const Ask = (() => {
       [['delete', 'remove', 'undo', 'edit', 'change'], 'Tap any transaction to edit or delete it. Deleting shows an Undo button for a few seconds.'],
       [['repeat', 'bill', 'subscription', 'paycheck'], 'More, then Repeats, then Add a repeat. It adds itself when it\'s due.'],
       [['wrapped'], 'Tap Buckly Wrapped on Home.'],
+      [['notification', 'notifications', 'bell', 'alerts'], 'Tap the bell in the top right corner. You can open any notification, mark them all as read, or clear them all.'],
       [['share buckly', 'share the app', 'invite', 'tell my friends', 'tell friends', 'share it'], 'More, then Share Buckly. You get a QR code card, a link to send, and a story image for Instagram or TikTok.'],
       [['receipt', 'photo', 'picture'], 'When you Spend or Pay Someone, tap Add receipt photo.'],
       [['export', 'spreadsheet', 'excel', 'csv'], 'More, then Export to spreadsheet.']
