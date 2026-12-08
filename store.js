@@ -22,8 +22,38 @@ const CATS = {
 const SPECIAL = {
   pay: { id: 'pay', label: 'Payments', color: '#8b3dff' },
   savings: { id: 'savings', label: 'Buck Yourself', color: '#8b3dff' },
-  from_savings: { id: 'from_savings', label: 'From Family Savings', color: '#8b3dff' }
+  from_savings: { id: 'from_savings', label: 'From Family Savings', color: '#8b3dff' },
+  payback: { id: 'payback', label: 'Paid back', color: '#33d17a' },
+  pot: { id: 'pot', label: 'Savings pot', color: '#8b3dff' },
+  from_pot: { id: 'from_pot', label: 'From savings pot', color: '#8b3dff' }
 };
+// money moving between ur own accounts, not real spending
+const MOVES = ['savings', 'from_savings', 'pot', 'from_pot'];
+
+// app colours [main, dark, light]
+const ACCENTS = {
+  purple: ['#8b3dff', '#6a22e0', '#a66bff'],
+  pink: ['#ff3d8b', '#d61f6b', '#ff70a9'],
+  teal: ['#12c2ad', '#0a9484', '#45dcc9'],
+  orange: ['#ff7a1a', '#d65f00', '#ff9c52'],
+  blue: ['#3d7bff', '#1f55d6', '#71a0ff'],
+  green: ['#22c55e', '#15963f', '#55db86']
+};
+
+function applyTheme() {
+  const s = Store.state;
+  const root = document.documentElement;
+  const light = s.theme === 'light' || (s.theme === 'auto' && matchMedia('(prefers-color-scheme: light)').matches);
+  root.dataset.theme = light ? 'light' : 'dark';
+  const a = ACCENTS[s.accent] || ACCENTS.purple;
+  root.style.setProperty('--purple', a[0]);
+  root.style.setProperty('--purple-2', a[1]);
+  root.style.setProperty('--acc-hi', a[2]);
+  const n = parseInt(a[0].slice(1), 16);
+  root.style.setProperty('--purple-soft', `rgba(${n >> 16}, ${(n >> 8) & 255}, ${n & 255}, ${light ? 0.12 : 0.16})`);
+  const meta = document.querySelector('meta[name=theme-color]');
+  if (meta) meta.content = light ? '#f4f2f8' : '#0e0b14';
+}
 
 // family savings goals, % of your own target. names from the game
 const MILESTONES = [
@@ -77,6 +107,8 @@ const Store = (() => {
     v: 2, name: '', currency: '$', budget: 0,
     tx: [], savings: 0, target: 0, lockSavings: false,
     card: 'standard', unlocked: ['standard'],
+    repeats: [], hideBal: false, sound: true, seen: 0,
+    pots: [], theme: 'dark', accent: 'purple',
     last4: String(Math.floor(1000 + Math.random() * 9000))
   });
 
@@ -91,6 +123,26 @@ const Store = (() => {
     s.savings = money(d.savings);
     s.target = money(d.target);
     s.lockSavings = d.lockSavings === true;
+    s.hideBal = d.hideBal === true;
+    s.sound = d.sound !== false;
+    s.seen = Number(d.seen) || 0;
+    if (['dark', 'light', 'auto'].includes(d.theme)) s.theme = d.theme;
+    if (ACCENTS[d.accent]) s.accent = d.accent;
+    if (Array.isArray(d.pots)) {
+      s.pots = d.pots.filter(p => p && typeof p.name === 'string').map(p => ({
+        id: String(p.id || uid()), name: p.name.slice(0, 30), target: money(p.target), saved: money(p.saved)
+      }));
+    }
+    if (Array.isArray(d.repeats)) {
+      s.repeats = d.repeats
+        .filter(r => r && ['in', 'out', 'pay'].includes(r.kind) && Number.isFinite(r.amount) && r.amount > 0 && /^\d{4}-\d{2}-\d{2}$/.test(r.next))
+        .map(r => ({
+          id: String(r.id || uid()), kind: r.kind, amount: money(r.amount), cat: String(r.cat || ''),
+          note: String(r.note || '').slice(0, 60), to: String(r.to || '').slice(0, 30),
+          every: r.every === 'week' ? 'week' : r.every === '2week' ? '2week' : 'month',
+          day: Math.min(31, Math.max(1, Number(r.day) || Number(r.next.slice(8)))), next: r.next
+        }));
+    }
     if (/^\d{4}$/.test(d.last4)) s.last4 = d.last4;
     if (Array.isArray(d.unlocked)) s.unlocked = ['standard', ...d.unlocked.filter(c => CARDS[c] && c !== 'standard')];
     if (CARDS[d.card] && s.unlocked.includes(d.card)) s.card = d.card;
@@ -100,7 +152,9 @@ const Store = (() => {
         .map(t => ({
           id: String(t.id || uid()), type: t.type, amount: money(t.amount),
           cat: String(t.cat || ''), note: String(t.note || '').slice(0, 60), to: String(t.to || '').slice(0, 30),
-          date: t.date, created: Number(t.created) || Date.now()
+          date: t.date, created: Number(t.created) || Date.now(),
+          owed: t.owed === true, repaid: t.repaid === true, rep: t.rep ? String(t.rep) : '', of: t.of ? String(t.of) : '',
+          pot: t.pot ? String(t.pot) : '', receipt: t.receipt === true
         }));
     }
     return s;
@@ -159,7 +213,7 @@ const Store = (() => {
   function monthTotals(mk) {
     let inn = 0, out = 0;
     for (const t of state.tx) {
-      if (monthKey(t.date) !== mk || t.cat === 'savings' || t.cat === 'from_savings') continue;
+      if (monthKey(t.date) !== mk || MOVES.includes(t.cat)) continue;
       if (t.type === 'in') inn += t.amount; else out += t.amount;
     }
     return { in: inn, out };
@@ -168,7 +222,7 @@ const Store = (() => {
   function spendByCat(mk) {
     const map = {};
     for (const t of state.tx) {
-      if (t.type !== 'out' || monthKey(t.date) !== mk || t.cat === 'savings') continue;
+      if (t.type !== 'out' || monthKey(t.date) !== mk || MOVES.includes(t.cat)) continue;
       map[t.cat] = (map[t.cat] || 0) + t.amount;
     }
     return Object.entries(map).map(([cat, total]) => ({ cat, total })).sort((a, b) => b.total - a.total);
@@ -199,6 +253,9 @@ const Store = (() => {
     // undo the savings side too
     if (gone.cat === 'savings') state.savings = Math.max(0, state.savings - gone.amount);
     if (gone.cat === 'from_savings') state.savings += gone.amount;
+    potAdjust(gone, -1);
+    // deleting a "paid back" means they owe u again
+    if (gone.of) { const o = state.tx.find(x => x.id === gone.of); if (o) o.repaid = false; }
     commit();
     return gone;
   }
@@ -206,7 +263,114 @@ const Store = (() => {
     state.tx.push(t);
     if (t.cat === 'savings') state.savings += t.amount;
     if (t.cat === 'from_savings') state.savings = Math.max(0, state.savings - t.amount);
+    potAdjust(t, 1);
+    if (t.of) { const o = state.tx.find(x => x.id === t.of); if (o) o.repaid = true; }
     commit();
+  }
+
+  // balance at the end of each day for the last few days (for the graph)
+  function history(days) {
+    const list = state.tx.slice().sort((a, b) => (a.date < b.date ? -1 : a.date > b.date ? 1 : a.created - b.created));
+    const start = new Date(); start.setDate(start.getDate() - (days - 1));
+    const startISO = todayISO(start);
+    let bal = 0, i = 0;
+    while (i < list.length && list[i].date < startISO) { bal += list[i].type === 'in' ? list[i].amount : -list[i].amount; i++; }
+    const out = [];
+    const d = new Date(start);
+    for (let n = 0; n < days; n++) {
+      const iso = todayISO(d);
+      while (i < list.length && list[i].date <= iso) { bal += list[i].type === 'in' ? list[i].amount : -list[i].amount; i++; }
+      out.push({ date: iso, bal });
+      d.setDate(d.getDate() + 1);
+    }
+    return out;
+  }
+
+  // people who owe u
+  function owed() { return state.tx.filter(t => t.owed && !t.repaid); }
+  function paidBack(id) {
+    const t = state.tx.find(x => x.id === id);
+    if (!t || !t.owed || t.repaid) return;
+    t.repaid = true;
+    state.tx.push({ id: uid(), created: Date.now(), type: 'in', cat: 'payback', amount: t.amount, note: t.note, to: t.to, date: todayISO(), owed: false, repaid: false, rep: '', of: t.id });
+    commit();
+  }
+
+  // repeats (bills, paychecks, subscriptions)
+  function stepDate(r) {
+    const [y, m, d] = r.next.split('-').map(Number);
+    if (r.every === 'week' || r.every === '2week') {
+      const dt = new Date(y, m - 1, d + (r.every === 'week' ? 7 : 14));
+      return todayISO(dt);
+    }
+    // monthly, keep the same day (31st becomes last day on short months)
+    const last = new Date(y, m + 1, 0).getDate();
+    return todayISO(new Date(y, m, Math.min(r.day, last)));
+  }
+  function addRepeat(r) { state.repeats.push({ id: uid(), ...r }); commit(); }
+  function updateRepeat(id, patch) {
+    const r = state.repeats.find(x => x.id === id);
+    if (r) { Object.assign(r, patch); commit(); }
+  }
+  function deleteRepeat(id) { state.repeats = state.repeats.filter(x => x.id !== id); commit(); }
+  // adds anything thats due. returns how many got added
+  function runRepeats() {
+    const today = todayISO();
+    let added = 0;
+    for (const r of state.repeats) {
+      let safety = 0;
+      while (r.next <= today && safety++ < 60) {
+        state.tx.push({
+          id: uid(), created: Date.now() + added, type: r.kind === 'in' ? 'in' : 'out',
+          cat: r.kind === 'pay' ? 'pay' : r.cat, amount: r.amount, note: r.note, to: r.kind === 'pay' ? r.to : '',
+          date: r.next, owed: false, repaid: false, rep: r.id
+        });
+        r.next = stepDate(r);
+        added++;
+      }
+    }
+    if (added) commit();
+    return added;
+  }
+
+  // spreadsheet export
+  function exportCSV() {
+    const q = v => '"' + String(v).replace(/"/g, '""') + '"';
+    const rows = [['Date', 'Type', 'Category', 'To', 'Note', 'Amount']];
+    for (const t of sortedTx()) {
+      rows.push([t.date, t.type === 'in' ? 'In' : 'Out', catInfo(t.type, t.cat).label, t.to, t.note, ((t.type === 'in' ? 1 : -1) * t.amount / 100).toFixed(2)]);
+    }
+    return rows.map(r => r.map(q).join(',')).join('\r\n');
+  }
+
+  // savings pots
+  function potAdjust(t, dir) {
+    const p = t.pot && state.pots.find(x => x.id === t.pot);
+    if (!p) return;
+    if (t.cat === 'pot') p.saved = Math.max(0, p.saved + dir * t.amount);
+    if (t.cat === 'from_pot') p.saved = Math.max(0, p.saved - dir * t.amount);
+  }
+  function addPot(name, target) { state.pots.push({ id: uid(), name, target, saved: 0 }); commit(); }
+  function updatePot(id, patch) {
+    const p = state.pots.find(x => x.id === id);
+    if (p) { Object.assign(p, patch); commit(); }
+  }
+  function potMove(id, cents, into) {
+    const p = state.pots.find(x => x.id === id);
+    if (!p) return;
+    p.saved = into ? p.saved + cents : Math.max(0, p.saved - cents);
+    state.tx.push({ id: uid(), created: Date.now(), type: into ? 'out' : 'in', cat: into ? 'pot' : 'from_pot', amount: cents,
+      note: (into ? 'To ' : 'From ') + p.name, to: '', date: todayISO(), owed: false, repaid: false, rep: '', of: '', pot: p.id, receipt: false });
+    commit();
+  }
+  function deletePot(id) {
+    const p = state.pots.find(x => x.id === id);
+    if (!p) return 0;
+    const back = p.saved;
+    if (back) state.tx.push({ id: uid(), created: Date.now(), type: 'in', cat: 'from_pot', amount: back, note: 'Closed ' + p.name, to: '', date: todayISO(), owed: false, repaid: false, rep: '', of: '', pot: '', receipt: false });
+    state.pots = state.pots.filter(x => x.id !== id);
+    commit();
+    return back;
   }
 
   // family savings
@@ -242,9 +406,13 @@ const Store = (() => {
     subscribe(fn) { listeners.add(fn); },
     sortedTx, checking, monthTotals, spendByCat, nextMilestone, takeNewMilestones,
     addTx, updateTx, deleteTx, restoreTx, buckYourself, takeOut,
+    history, owed, paidBack, addPot, updatePot, potMove, deletePot, addRepeat, updateRepeat, deleteRepeat, runRepeats, stepDate, exportCSV,
     set, exportJSON, importJSON, reset, MAX
   };
 })();
 
 // stop the browser deleting data
 if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {});
+
+// colours on straight away so theres no flash
+applyTheme();

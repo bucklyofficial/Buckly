@@ -64,13 +64,14 @@ const App = (() => {
   }
 
   Store.subscribe(() => {
+    applyTheme();
     // dont kick them out of the search box
     if (tab === 'activity' && document.activeElement && document.activeElement.id === 'search') listActivity();
     else render();
     const hit = Store.takeNewMilestones();
     if (hit.length) {
       const m = hit[hit.length - 1];
-      setTimeout(() => notify(`Goal reached: ${m.name}. ${CARDS[m.card].name} card unlocked in Perks`), 400);
+      setTimeout(() => { notify(`Goal reached: ${m.name}. ${CARDS[m.card].name} card unlocked in Perks`, { label: 'Share', fn: () => shareCard(m.card) }); cheer('goal'); }, 400);
     }
   });
 
@@ -162,6 +163,7 @@ const App = (() => {
         <div class="cats" id="cats"></div>
         <label class="field"><span class="fl">Note</span><input name="note" maxlength="60" placeholder="${type === 'in' ? 'e.g. Weekend shift' : 'e.g. Cluckin\' Bell'}" value="${editing ? esc(tx.note) : ''}"></label>
         <label class="field"><span class="fl">Date</span><input type="date" name="date" value="${editing ? tx.date : todayISO()}"></label>
+        <div id="rcpt" class="rcpt"></div>
         <button class="btn btn-p btn-w" type="submit">${editing ? 'Save' : type === 'in' ? 'Add Cash' : 'Add'}</button>
         ${editing ? '<button type="button" class="btn btn-d btn-w" id="del">Delete</button>' : ''}
       </form>`, root => {
@@ -172,49 +174,538 @@ const App = (() => {
       };
       paint();
       box.addEventListener('click', e => { const b = e.target.closest('[data-cat]'); if (b) { cat = b.dataset.cat; paint(); } });
-      form.addEventListener('submit', e => {
+      const rc = receiptBox(root, tx);
+      form.addEventListener('submit', async e => {
         e.preventDefault();
         const amount = readAmount(form);
         if (amount == null) return;
         const date = /^\d{4}-\d{2}-\d{2}$/.test(form.date.value) ? form.date.value : todayISO();
         const data = { type, amount, cat, note: form.note.value.trim().slice(0, 60), date };
-        if (editing) { Store.updateTx(tx.id, data); notify('Saved'); }
-        else { Store.addTx(data); notify((type === 'in' ? 'Added ' : 'Spent ') + moneyText(amount)); }
+        const before = spentNow();
+        data.receipt = await rc.save();
+        if (editing) { Store.updateTx(tx.id, data); notify(budgetWarn(before) || 'Saved'); }
+        else {
+          Store.addTx({ ...data, id: rc.id });
+          notify(budgetWarn(before) || (type === 'in' ? 'Added ' : 'Spent ') + moneyText(amount));
+          cheer(type === 'in' ? 'in' : 'send');
+        }
         closeSheet();
       });
       deleteBtn(root, tx);
     });
   }
 
+  // budget alerts
+  function spentNow() { return Store.monthTotals(todayISO().slice(0, 7)).out; }
+  function budgetWarn(before) {
+    const b = Store.state.budget;
+    if (!b) return '';
+    const after = spentNow();
+    if (before <= b && after > b) return `Over your ${monthName()} budget by ${moneyText(after - b)}`;
+    if (before < b * 0.8 && after >= b * 0.8) return `Heads up: ${Math.floor(after / b * 100)}% of your ${monthName()} budget used. ${moneyText(b - after)} left`;
+    return '';
+  }
+
+  // receipt photo bit inside the spend / pay popups
+  function receiptBox(root, tx) {
+    const box = $('#rcpt', root);
+    const id = tx ? tx.id : uid();
+    const had = !!(tx && tx.receipt);
+    let blob = null, removed = false, url = null;
+    function paint(src) {
+      if (url) { URL.revokeObjectURL(url); url = null; }
+      if (src) {
+        url = URL.createObjectURL(src);
+        box.innerHTML = `<div class="rc-has"><button type="button" class="rc-img" data-r="view"><img src="${url}" alt="Receipt photo"></button>
+          <div><div class="t1">Receipt</div><button type="button" class="link" data-r="view">View</button> · <button type="button" class="link" data-r="del">Remove</button></div></div>`;
+      } else {
+        box.innerHTML = `<label class="rc-add">${ic('cam')}<span>Add receipt photo</span><input type="file" accept="image/*" hidden></label>`;
+        box.querySelector('input').addEventListener('change', async e => {
+          const f = e.target.files[0];
+          if (!f) return;
+          box.innerHTML = '<div class="rc-add"><span>Adding photo...</span></div>';
+          try { blob = await Receipts.shrink(f); removed = false; paint(blob); }
+          catch (err) { notify('Couldn\'t read that photo'); paint(null); }
+        });
+      }
+    }
+    box.addEventListener('click', e => {
+      const b = e.target.closest('[data-r]');
+      if (!b) return;
+      if (b.dataset.r === 'del') { blob = null; removed = true; paint(null); }
+      if (b.dataset.r === 'view' && url) viewPhoto(url);
+    });
+    if (had) {
+      box.innerHTML = '<div class="rc-add"><span>Loading receipt...</span></div>';
+      Receipts.get(id).then(b => paint(b || null)).catch(() => paint(null));
+    } else paint(null);
+    return {
+      id,
+      async save() {
+        try {
+          if (blob) { await Receipts.put(id, blob); return true; }
+          if (removed) { await Receipts.del(id); return false; }
+        } catch (e) { notify('Couldn\'t save the photo'); return had && !removed; }
+        return had;
+      }
+    };
+  }
+
+  function viewPhoto(url) {
+    const v = document.createElement('div');
+    v.className = 'photo-view';
+    v.innerHTML = `<img src="${url}" alt="Receipt photo"><button class="x" aria-label="Close">✕</button>`;
+    const close = () => { v.remove(); document.removeEventListener('keydown', k, true); };
+    const k = e => { if (e.key === 'Escape') { e.stopPropagation(); close(); } };
+    v.addEventListener('click', close);
+    document.addEventListener('keydown', k, true);
+    document.body.appendChild(v);
+  }
+
+  // savings pots
+  function openPotForm(p) {
+    const editing = !!p;
+    openSheet(`
+      ${head(editing ? 'Edit pot' : 'New savings pot')}
+      <form id="f" novalidate>
+        <label class="field"><span class="fl">Name</span><input name="name" maxlength="30" placeholder="e.g. New whip, Vice City trip" value="${editing ? esc(p.name) : ''}" autofocus></label>
+        <span class="fl">Goal (optional)</span>
+        ${amountInput(editing && p.target ? (p.target / 100).toFixed(2) : '', 'Goal amount').replace(' autofocus', '')}
+        <p class="err" hidden></p>
+        <button class="btn btn-p btn-w" type="submit">${editing ? 'Save' : 'Make pot'}</button>
+      </form>`, root => {
+      const form = $('#f', root);
+      form.addEventListener('submit', e => {
+        e.preventDefault();
+        const name = form.name.value.trim();
+        if (!name) return err(form, 'Give your pot a name');
+        let target = 0;
+        if (form.amount.value.trim()) {
+          target = toCents(form.amount.value);
+          if (!Number.isFinite(target) || target < 0 || target > Store.MAX) return err(form, 'That goal doesn\'t look right');
+        }
+        if (editing) Store.updatePot(p.id, { name, target });
+        else Store.addPot(name, target);
+        closeSheet();
+        notify(editing ? 'Pot saved' : name + ' pot made');
+      });
+    });
+  }
+
+  function openPot(id) {
+    const p = Store.state.pots.find(x => x.id === id);
+    if (!p) return;
+    const have = Store.checking();
+    const pc = p.target ? Math.min(100, Math.floor(p.saved / p.target * 100)) : 0;
+    openSheet(`
+      ${head(esc(p.name))}
+      <div class="pot-hero">
+        <div class="num big">${money(p.saved)}</div>
+        ${p.target ? `<div class="bar"><i style="width:${pc}%"></i></div><div class="save-meta"><span>${pc}% of ${money(p.target)}</span><span>${p.saved >= p.target ? 'Goal hit' : money(p.target - p.saved) + ' to go'}</span></div>` : ''}
+      </div>
+      <form id="f" novalidate>
+        ${amountInput('', 'Amount').replace(' autofocus', '')}
+        <p class="hint">Checking Account: ${money(have)}</p>
+        <p class="err" hidden></p>
+        <div class="btn-row2">
+          <button class="btn btn-p" type="submit">Add to pot</button>
+          <button class="btn btn-g" type="button" id="takeP" ${p.saved ? '' : 'disabled'}>Take out</button>
+        </div>
+      </form>
+      <div style="height:8px"></div>
+      <button class="btn btn-g btn-w" id="editP">Edit pot</button>
+      <button class="btn btn-d btn-w" id="delP">Delete pot</button>`, root => {
+      const form = $('#f', root);
+      form.addEventListener('submit', e => {
+        e.preventDefault();
+        if (have <= 0) return err(form, 'Your Checking Account is empty. Add Cash first.');
+        const a = readAmount(form, have);
+        if (a == null) return;
+        const hitBefore = p.target && p.saved >= p.target;
+        Store.potMove(p.id, a, true);
+        closeSheet();
+        const np = Store.state.pots.find(x => x.id === p.id);
+        if (np && np.target && !hitBefore && np.saved >= np.target) { notify(p.name + ' goal hit!'); cheer('goal'); }
+        else { notify(moneyText(a) + ' moved to ' + p.name); cheer('in'); }
+      });
+      $('#takeP', root).addEventListener('click', () => {
+        const a = readAmount(form, p.saved);
+        if (a == null) return;
+        Store.potMove(p.id, a, false);
+        closeSheet();
+        notify(moneyText(a) + ' moved back to Checking');
+      });
+      $('#editP', root).addEventListener('click', () => { closeSheet(); openPotForm(p); });
+      const del = $('#delP', root);
+      del.addEventListener('click', () => twoTap(del, p.saved ? 'Tap again (money goes back to Checking)' : 'Tap again to delete', () => {
+        const back = Store.deletePot(p.id);
+        closeSheet();
+        notify(p.name + ' deleted' + (back ? '. ' + moneyText(back) + ' back in Checking' : ''));
+      }));
+    });
+  }
+
+  // look
+  function openTheme() {
+    const cur = Store.state.theme;
+    const opts = [['dark', 'Dark'], ['light', 'Light'], ['auto', 'Match device']];
+    openSheet(`
+      ${head('Theme')}
+      <div class="list sheet-list">${opts.map(([k, l]) => `<button class="row pick" data-theme-pick="${k}"><div class="rt"><div class="t1">${l}</div></div>${k === cur ? '<span class="tick">' + CHECK + '</span>' : ''}</button>`).join('')}</div>`, root => {
+      root.addEventListener('click', e => {
+        const b = e.target.closest('[data-theme-pick]');
+        if (!b) return;
+        Store.set('theme', b.dataset.themePick);
+        closeSheet();
+      });
+    });
+  }
+
+  function openAccent() {
+    const cur = Store.state.accent;
+    const names = { purple: 'BuckMe Purple', pink: 'Vice Pink', teal: 'Ocean Teal', orange: 'Sunset Orange', blue: 'Leonida Blue', green: 'Money Green' };
+    openSheet(`
+      ${head('App colour')}
+      <div class="accents">${Object.keys(ACCENTS).map(k => `
+        <button class="acc ${k === cur ? 'on' : ''}" data-acc="${k}"><span class="acc-dot" style="background:${ACCENTS[k][0]}">${k === cur ? CHECK : ''}</span><span>${names[k]}</span></button>`).join('')}
+      </div>`, root => {
+      root.addEventListener('click', e => {
+        const b = e.target.closest('[data-acc]');
+        if (!b) return;
+        Store.set('accent', b.dataset.acc);
+        closeSheet();
+        notify('Colour changed to ' + names[b.dataset.acc]);
+      });
+    });
+  }
+
+  // app lock settings
+  async function openLockSettings() {
+    if (!Lock.isOn()) {
+      openSheet(`
+        ${head('App lock')}
+        <p class="hint" style="text-align:left;margin:0 0 16px">Ask for a PIN every time BuckMe opens, and again after you've been away for a minute. You can add Face ID or fingerprint after.</p>
+        <p class="hint" style="text-align:left;margin:0 0 16px">If you forget your PIN the only way back in is erasing BuckMe, so keep a backup.</p>
+        <button class="btn btn-p btn-w" id="setPin">Set a PIN</button>`, root => {
+        $('#setPin', root).addEventListener('click', () => openPinSetup());
+      });
+      return;
+    }
+    const bioOk = await Lock.bioAvailable();
+    openSheet(`
+      ${head('App lock')}
+      <div class="list sheet-list">
+        ${bioOk ? `<button class="row" id="bioT"><span class="ri">${ic('shield')}</span><div class="rt"><div class="t1">Face ID / fingerprint</div><div class="t2">Unlock without typing your PIN</div></div><span class="sw ${Lock.hasBio() ? 'on' : ''}"></span></button>` : ''}
+        ${row({ icon: 'lock', action: 'change-pin', t1: 'Change PIN' })}
+      </div>
+      ${bioOk ? '' : '<p class="hint" style="margin:12px 0 0">Face ID / fingerprint isn\'t available on this device or browser.</p>'}
+      <div style="height:14px"></div>
+      <button class="btn btn-d btn-w" id="offL">Turn off app lock</button>`, root => {
+      const bt = $('#bioT', root);
+      if (bt) bt.addEventListener('click', async () => {
+        if (Lock.hasBio()) { Lock.disableBio(); notify('Face ID / fingerprint off'); openLockSettings(); return; }
+        try { await Lock.enableBio(); notify('Face ID / fingerprint on'); }
+        catch (e) { notify('Couldn\'t set up Face ID / fingerprint'); }
+        openLockSettings();
+      });
+      const off = $('#offL', root);
+      off.addEventListener('click', () => twoTap(off, 'Tap again to turn off', () => { Lock.off(); closeSheet(); notify('App lock off'); render(); }));
+    });
+  }
+
+  function openPinSetup() {
+    let first = null;
+    openSheet(`${head(Lock.isOn() ? 'Change PIN' : 'Set a PIN')}<div class="sheet-pad" id="pp"></div>`, root => {
+      const p = Lock.pad($('#pp', root), {
+        title: 'Pick a 4 digit PIN',
+        sub: 'Don\'t use your bank card PIN',
+        done: async v => {
+          if (!first) { first = v; p.setSub('Type it one more time'); return true; }
+          if (v !== first) { first = null; p.setSub('Didn\'t match. Pick a PIN again'); return false; }
+          await Lock.setPin(v);
+          closeSheet();
+          notify('App lock on');
+          render();
+          if (!Lock.hasBio() && await Lock.bioAvailable()) setTimeout(openLockSettings, 300);
+          return true;
+        }
+      });
+    });
+  }
+
+  // share ur card
+  async function shareCard(type) {
+    type = type || Store.state.card;
+    const m = MILESTONES.find(x => x.card === type);
+    const headline = type === 'standard' ? 'I\'m on BuckMe' : `I unlocked the ${CARDS[type].name} card on BuckMe`;
+    const sub = m ? m.name + ' reached' : 'Checking, Family Savings and Buck Yourself';
+    notify('Making your image...');
+    try {
+      const blob = await Share.cardImage(type, headline, sub);
+      const res = await Share.send(blob, 'buckme-' + type + '-card.png', headline);
+      if (res === 'saved') notify('Image saved');
+      else notifEl.hidden = true;
+    } catch (e) { notify('Couldn\'t make the image'); }
+  }
+
+  // updates
+  let waitingSW = null;
+  let lastCheck = 0;
+  function gotUpdate(w) {
+    waitingSW = w;
+    render();
+    notify('A new version of BuckMe is ready', { label: 'Update', fn: applyUpdate });
+  }
+  function applyUpdate() {
+    if (!waitingSW) { location.reload(); return; }
+    let done = false;
+    navigator.serviceWorker.addEventListener('controllerchange', () => { if (!done) { done = true; location.reload(); } });
+    waitingSW.postMessage('skip');
+    setTimeout(() => { if (!done) location.reload(); }, 3000);
+  }
+  async function checkUpdate(manual) {
+    if (!('serviceWorker' in navigator)) { if (manual) notify('Updates need BuckMe to be online'); return; }
+    const reg = await navigator.serviceWorker.getRegistration().catch(() => null);
+    if (!reg) { if (manual) notify('Updates need BuckMe to be online'); return; }
+    lastCheck = Date.now();
+    if (manual) notify('Checking for updates...');
+    try { await reg.update(); } catch (e) { if (manual) notify('Couldn\'t check. Are you online?'); return; }
+    if (manual) setTimeout(() => { if (!waitingSW) notify('You\'re on the latest version (' + VERSION + ')'); }, 2000);
+  }
+  function watchSW(reg) {
+    if (reg.waiting && navigator.serviceWorker.controller) gotUpdate(reg.waiting);
+    reg.addEventListener('updatefound', () => {
+      const w = reg.installing;
+      if (w) w.addEventListener('statechange', () => {
+        if (w.state === 'installed' && navigator.serviceWorker.controller) gotUpdate(w);
+      });
+    });
+  }
+
   // pay someone
   function openPay(tx) {
     const editing = !!tx;
+    let owed = editing ? tx.owed : false;
+    const locked = editing && tx.repaid;
     openSheet(`
       ${head(editing ? 'Edit payment' : 'Pay Someone')}
       <form id="f" novalidate>
         ${amountInput(editing ? (tx.amount / 100).toFixed(2) : '')}
         <p class="err" hidden></p>
-        <label class="field"><span class="fl">To</span><input name="to" maxlength="30" placeholder="Name" value="${editing ? esc(tx.to) : ''}"></label>
+        <label class="field"><span class="fl">To</span><input name="to" maxlength="30" placeholder="Name" value="${editing ? esc(tx.to) : ''}" list="people"></label>
+        <datalist id="people">${people().map(p => `<option value="${esc(p)}">`).join('')}</datalist>
         <label class="field"><span class="fl">For</span><input name="note" maxlength="60" placeholder="e.g. Rent, pizza, gas money" value="${editing ? esc(tx.note) : ''}"></label>
         <label class="field"><span class="fl">Date</span><input type="date" name="date" value="${editing ? tx.date : todayISO()}"></label>
+        <div id="rcpt" class="rcpt"></div>
+        <button type="button" class="toggle-row" id="owedT" ${locked ? 'disabled' : ''}>
+          <div><div class="t1">They'll pay me back</div><div class="t2">${locked ? 'Already paid back' : 'Shows up in Owed to you'}</div></div>
+          <span class="sw ${owed ? 'on' : ''}"></span>
+        </button>
         <button class="btn btn-p btn-w" type="submit">${editing ? 'Save' : 'Pay'}</button>
+        ${editing && tx.owed && !tx.repaid ? '<button type="button" class="btn btn-g btn-w" id="back">Mark as paid back</button>' : ''}
         ${editing ? '<button type="button" class="btn btn-d btn-w" id="del">Delete</button>' : ''}
       </form>`, root => {
       const form = $('#f', root);
-      form.addEventListener('submit', e => {
+      const t = $('#owedT', root);
+      t.addEventListener('click', () => { if (locked) return; owed = !owed; t.querySelector('.sw').classList.toggle('on', owed); });
+      const rc = receiptBox(root, tx);
+      form.addEventListener('submit', async e => {
         e.preventDefault();
         const amount = readAmount(form);
         if (amount == null) return;
         const to = form.to.value.trim();
         if (!to) return err(form, 'Who are you paying?');
         const date = /^\d{4}-\d{2}-\d{2}$/.test(form.date.value) ? form.date.value : todayISO();
-        const data = { type: 'out', cat: 'pay', amount, to, note: form.note.value.trim().slice(0, 60), date };
-        if (editing) { Store.updateTx(tx.id, data); notify('Saved'); }
-        else { Store.addTx(data); notify('Paid ' + to + ' ' + moneyText(amount)); }
+        const data = { type: 'out', cat: 'pay', amount, to, note: form.note.value.trim().slice(0, 60), date, owed };
+        const before = spentNow();
+        data.receipt = await rc.save();
+        if (editing) { Store.updateTx(tx.id, data); notify(budgetWarn(before) || 'Saved'); }
+        else {
+          Store.addTx({ ...data, id: rc.id });
+          notify(budgetWarn(before) || 'Paid ' + to + ' ' + moneyText(amount) + (owed ? '. Added to Owed to you' : ''));
+          cheer('send');
+        }
         closeSheet();
       });
+      const back = $('#back', root);
+      if (back) back.addEventListener('click', () => { Store.paidBack(tx.id); closeSheet(); notify(tx.to + ' paid you back ' + moneyText(tx.amount)); cheer('in'); });
       deleteBtn(root, tx);
     });
+  }
+
+  // names u paid before so u dont retype them
+  function people() {
+    const seen = new Map();
+    for (const t of Store.sortedTx()) if (t.to && !seen.has(t.to.toLowerCase())) seen.set(t.to.toLowerCase(), t.to);
+    return [...seen.values()].slice(0, 30);
+  }
+
+  // owed to you
+  function openOwed() {
+    const list = Store.owed();
+    const groups = new Map();
+    for (const t of list) {
+      const k = t.to.trim().toLowerCase();
+      if (!groups.has(k)) groups.set(k, { name: t.to.trim(), items: [] });
+      groups.get(k).items.push(t);
+    }
+    const total = list.reduce((a, t) => a + t.amount, 0);
+    openSheet(`
+      ${head('Owed to you')}
+      ${list.length ? `<p class="hint" style="margin:0 0 14px">${money(total)} in total. Tap Paid when they pay you back.</p>
+      <div class="list sheet-list">${[...groups.values()].map(g => {
+        const sum = g.items.reduce((a, t) => a + t.amount, 0);
+        return `<div class="owe-group">
+          <div class="owe-head"><span class="av" style="background:#8b3dff">${esc(g.name[0] || '?')}</span>
+            <div class="rt"><div class="t1">${esc(g.name)}</div><div class="t2">${g.items.length} ${g.items.length === 1 ? 'payment' : 'payments'}</div></div>
+            <b class="num">${money(sum)}</b></div>
+          ${g.items.map(t => `<div class="owe-item"><span>${esc(t.note || 'Payment')} · ${dayLabel(t.date)}</span>
+            <span class="num">${money(t.amount)}</span><button class="btn btn-g mini" data-action="paid-back" data-id="${esc(t.id)}">Paid</button></div>`).join('')}
+        </div>`;
+      }).join('')}</div>` : '<div class="empty">Nobody owes you anything right now.<br>When you Pay Someone, turn on "They\'ll pay me back".</div>'}
+      <div style="height:12px"></div>
+      <button class="btn btn-p btn-w" data-action="pay">Pay Someone</button>`);
+  }
+
+  // repeats
+  function openRepeats() {
+    const list = Store.state.repeats.slice().sort((a, b) => (a.next < b.next ? -1 : 1));
+    openSheet(`
+      ${head('Repeats')}
+      <p class="hint" style="margin:0 0 14px;text-align:left">Bills, paychecks and subscriptions get added by themselves on the day they're due, next time you open BuckMe.</p>
+      ${list.length ? `<div class="list sheet-list">${list.map(r => `
+        <button class="tx" data-action="edit-repeat" data-id="${esc(r.id)}">
+          <span class="av" style="background:${r.kind === 'pay' ? '#8b3dff' : catInfo(r.kind, r.cat).color}">${esc((repeatName(r).replace(/^Pay /, '')[0]) || '?')}</span>
+          <div class="rt"><div class="t1">${esc(repeatName(r))}</div><div class="t2">${repeatWhen(r)}</div></div>
+          <span class="amt num ${r.kind === 'in' ? 'pos' : ''}">${money(r.kind === 'in' ? r.amount : -r.amount, true)}</span>
+        </button>`).join('')}</div><div style="height:12px"></div>` : ''}
+      <button class="btn btn-p btn-w" data-action="new-repeat">Add a repeat</button>`);
+  }
+
+  function openRepeatForm(r) {
+    const editing = !!r;
+    let kind = editing ? r.kind : 'out';
+    let cat = editing ? r.cat : 'bills';
+    let every = editing ? r.every : 'month';
+    openSheet(`
+      ${head(editing ? 'Edit repeat' : 'New repeat')}
+      <form id="f" novalidate>
+        <div class="seg seg3" id="kind">
+          <button type="button" data-k="out">Bill</button><button type="button" data-k="pay">Pay someone</button><button type="button" data-k="in">Money in</button>
+        </div>
+        ${amountInput(editing ? (r.amount / 100).toFixed(2) : '')}
+        <p class="err" hidden></p>
+        <div id="kindFields"></div>
+        <span class="fl">How often</span>
+        <div class="seg seg3" id="every">
+          <button type="button" data-e="week">Weekly</button><button type="button" data-e="2week">Every 2 weeks</button><button type="button" data-e="month">Monthly</button>
+        </div>
+        <label class="field" style="margin-top:14px"><span class="fl">${editing ? 'Next one' : 'First one'}</span><input type="date" name="next" value="${editing ? r.next : todayISO()}"></label>
+        <button class="btn btn-p btn-w" type="submit">${editing ? 'Save' : 'Add repeat'}</button>
+        ${editing ? '<button type="button" class="btn btn-d btn-w" id="delR">Delete repeat</button>' : ''}
+      </form>`, root => {
+      const form = $('#f', root);
+      const fields = $('#kindFields', root);
+      let note = editing ? r.note : '', to = editing ? r.to : '';
+      function paint() {
+        root.querySelectorAll('#kind button').forEach(b => b.classList.toggle('on', b.dataset.k === kind));
+        root.querySelectorAll('#every button').forEach(b => b.classList.toggle('on', b.dataset.e === every));
+        if (kind !== 'pay') {
+          const list = CATS[kind];
+          if (!list.some(c => c.id === cat)) cat = kind === 'in' ? 'paycheck' : 'bills';
+          fields.innerHTML = `
+            <label class="field"><span class="fl">Name</span><input name="note" maxlength="60" placeholder="${kind === 'in' ? 'e.g. Paycheck' : 'e.g. Phone bill, Netflix'}" value="${esc(note)}"></label>
+            <div class="cats">${list.map(c => `<button type="button" class="${c.id === cat ? 'on' : ''}" data-cat="${c.id}"><span class="dot" style="background:${c.color}"></span>${c.label}</button>`).join('')}</div>`;
+        } else {
+          fields.innerHTML = `
+            <label class="field"><span class="fl">To</span><input name="to" maxlength="30" placeholder="Name" value="${esc(to)}"></label>
+            <label class="field"><span class="fl">For</span><input name="note" maxlength="60" placeholder="e.g. Rent" value="${esc(note)}"></label>`;
+        }
+      }
+      paint();
+      fields.addEventListener('input', e => { if (e.target.name === 'note') note = e.target.value; if (e.target.name === 'to') to = e.target.value; });
+      fields.addEventListener('click', e => { const b = e.target.closest('[data-cat]'); if (b) { cat = b.dataset.cat; paint(); } });
+      $('#kind', root).addEventListener('click', e => { const b = e.target.closest('[data-k]'); if (b) { kind = b.dataset.k; paint(); } });
+      $('#every', root).addEventListener('click', e => { const b = e.target.closest('[data-e]'); if (b) { every = b.dataset.e; paint(); } });
+      form.addEventListener('submit', e => {
+        e.preventDefault();
+        const amount = readAmount(form);
+        if (amount == null) return;
+        if (kind === 'pay' && !to.trim()) return err(form, 'Who are you paying?');
+        if (kind !== 'pay' && !note.trim()) return err(form, 'Give it a name');
+        const next = /^\d{4}-\d{2}-\d{2}$/.test(form.next.value) ? form.next.value : todayISO();
+        const data = { kind, amount, cat: kind === 'pay' ? 'pay' : cat, note: note.trim().slice(0, 60), to: kind === 'pay' ? to.trim().slice(0, 30) : '', every, next, day: Number(next.slice(8)) };
+        if (editing) Store.updateRepeat(r.id, data); else Store.addRepeat(data);
+        const added = Store.runRepeats();
+        closeSheet();
+        notify((editing ? 'Repeat saved' : 'Repeat added') + (added ? '. Added ' + added + ' that ' + (added === 1 ? 'was' : 'were') + ' due' : ''));
+      });
+      const del = $('#delR', root);
+      if (del) del.addEventListener('click', () => twoTap(del, 'Tap again to delete', () => {
+        Store.deleteRepeat(r.id);
+        closeSheet();
+        notify('Repeat deleted. Past ones stay in your transactions');
+      }));
+    });
+  }
+
+  // whats new
+  const VERSION = '2.1';
+  function openWhatsNew() {
+    openSheet(`
+      ${head('What\'s new in BuckMe ' + VERSION)}
+      <div class="list sheet-list">
+        ${[
+          ['shield', 'App lock', 'PIN, Face ID or fingerprint. Turn it on in More.'],
+          ['pots', 'Savings pots', 'Save for other stuff on the side, like a new whip or a trip.'],
+          ['chart', 'Budget alerts', 'BuckMe warns you at 80% of your monthly budget and when you go over.'],
+          ['cam', 'Receipt photos', 'Add a photo when you Spend or Pay Someone.'],
+          ['gift', 'BuckMe Wrapped', 'Your month or year in money, on Home.'],
+          ['share', 'Share your card', 'Unlocked a new card? Share it to X, TikTok or your friends.'],
+          ['palette', 'Light mode + colours', 'Pick a theme and app colour in More.'],
+          ['update', 'Updates', 'BuckMe now tells you when a new version is ready.']
+        ].map(([i, a, b]) => `<div class="row"><span class="ri">${ic(i)}</span><div class="rt"><div class="t1">${a}</div><div class="t2">${b}</div></div></div>`).join('')}
+      </div>
+      <div style="height:14px"></div>
+      <button class="btn btn-p btn-w" data-action="close">Let's go</button>`);
+  }
+
+  // cha-ching + buzz
+  let audio = null;
+  function cheer(kind) {
+    if (!Store.state.sound) return;
+    try { if (navigator.vibrate) navigator.vibrate(kind === 'goal' ? [40, 60, 40, 60, 80] : 35); } catch (e) {}
+    try {
+      audio = audio || new (window.AudioContext || window.webkitAudioContext)();
+      if (audio.state === 'suspended') audio.resume();
+      const now = audio.currentTime;
+      const notes = kind === 'goal' ? [784, 988, 1175, 1568] : kind === 'send' ? [880, 660] : [1319, 1760];
+      notes.forEach((f, i) => {
+        const o = audio.createOscillator();
+        const g = audio.createGain();
+        o.type = 'triangle';
+        o.frequency.value = f;
+        const t0 = now + i * (kind === 'goal' ? 0.11 : 0.08);
+        g.gain.setValueAtTime(0.0001, t0);
+        g.gain.exponentialRampToValueAtTime(0.18, t0 + 0.01);
+        g.gain.exponentialRampToValueAtTime(0.0001, t0 + 0.25);
+        o.connect(g).connect(audio.destination);
+        o.start(t0);
+        o.stop(t0 + 0.3);
+      });
+    } catch (e) {}
+  }
+
+  function exportCSV() {
+    const url = URL.createObjectURL(new Blob(['﻿' + Store.exportCSV()], { type: 'text/csv' }));
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = 'buckme-transactions-' + todayISO() + '.csv';
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 2000);
+    notify('Spreadsheet downloaded');
   }
 
   // buck yourself (checking -> family savings)
@@ -238,6 +729,7 @@ const App = (() => {
         Store.buckYourself(amount);
         closeSheet();
         notify(moneyText(amount) + ' moved to Family Savings');
+        cheer('in');
         if (!Store.state.target) setTimeout(openTarget, 300);
       });
     });
@@ -365,12 +857,14 @@ const App = (() => {
   function openReset() {
     openSheet(`
       ${head('Reset BuckMe?')}
-      <p class="hint" style="text-align:left;margin:0 0 16px">This wipes your transactions, Family Savings and cards on this device. Back up first if you might want it.</p>
+      <p class="hint" style="text-align:left;margin:0 0 16px">This wipes your transactions, Family Savings, pots, receipts, cards and app lock on this device. Back up first if you might want it (receipt photos aren't in backups).</p>
       <button class="btn btn-g btn-w" data-action="export">Back Up first</button>
       <button class="btn btn-d btn-w" id="go">Reset everything</button>`, root => {
       const go = $('#go', root);
       go.addEventListener('click', () => twoTap(go, 'Tap again to wipe it', () => {
         Store.reset();
+        Lock.off();
+        Receipts.clear().catch(() => {});
         closeSheet();
         notify('BuckMe reset');
         location.hash = '#home';
@@ -405,18 +899,20 @@ const App = (() => {
   });
 
   // phone style notification
-  function notify(msg, undo) {
+  // action can be an undo function or { label, fn }
+  function notify(msg, action) {
     clearTimeout(notifTimer);
+    const act = typeof action === 'function' ? { label: 'Undo', fn: action } : action;
     notifEl.innerHTML = `<span class="b-logo">b</span><div class="nt"><div class="n1">BuckMe · now</div><div class="n2"></div></div>`;
     notifEl.querySelector('.n2').textContent = msg;
-    if (undo) {
+    if (act) {
       const b = document.createElement('button');
-      b.textContent = 'Undo';
-      b.addEventListener('click', () => { undo(); notifEl.hidden = true; });
+      b.textContent = act.label;
+      b.addEventListener('click', () => { notifEl.hidden = true; act.fn(); });
       notifEl.appendChild(b);
     }
     notifEl.hidden = false;
-    notifTimer = setTimeout(() => { notifEl.hidden = true; }, undo ? 5000 : 2800);
+    notifTimer = setTimeout(() => { notifEl.hidden = true; }, act ? 6000 : 3000);
   }
 
   // all the buttons
@@ -457,6 +953,40 @@ const App = (() => {
       case 'import': fileIn.click(); break;
       case 'reset': openReset(); break;
       case 'close': closeSheet(); break;
+      case 'owed': openOwed(); break;
+      case 'paid-back': {
+        const t = Store.state.tx.find(x => x.id === el.dataset.id);
+        if (!t) break;
+        Store.paidBack(t.id);
+        notify(t.to + ' paid you back ' + moneyText(t.amount));
+        cheer('in');
+        if (Store.owed().length) openOwed(); else closeSheet();
+        break;
+      }
+      case 'repeats': openRepeats(); break;
+      case 'new-repeat': openRepeatForm(); break;
+      case 'edit-repeat': {
+        const r = Store.state.repeats.find(x => x.id === el.dataset.id);
+        if (r) openRepeatForm(r);
+        break;
+      }
+      case 'toggle-bal': Store.set('hideBal', !Store.state.hideBal); break;
+      case 'toggle-sound':
+        Store.set('sound', !Store.state.sound);
+        if (Store.state.sound) cheer('in');
+        break;
+      case 'export-csv': exportCSV(); break;
+      case 'whats-new': openWhatsNew(); break;
+      case 'new-pot': openPotForm(); break;
+      case 'open-pot': openPot(el.dataset.id); break;
+      case 'set-theme': openTheme(); break;
+      case 'set-accent': openAccent(); break;
+      case 'lock-settings': openLockSettings(); break;
+      case 'change-pin': openPinSetup(); break;
+      case 'share-card': shareCard(); break;
+      case 'wrapped': closeSheet(); Wrapped.open('month'); break;
+      case 'apply-update': applyUpdate(); break;
+      case 'check-update': if (waitingSW) applyUpdate(); else checkUpdate(true); break;
     }
   });
 
@@ -492,14 +1022,36 @@ const App = (() => {
     }
 
     if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol)) {
-      window.addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));
+      window.addEventListener('load', () => navigator.serviceWorker.register('sw.js').then(watchSW).catch(() => {}));
     }
 
-    // so today/yesterday updates
-    document.addEventListener('visibilitychange', () => { if (!document.hidden && sheet.hidden) render(); });
+    // lock screen first if its on
+    Lock.init();
+    Receipts.cleanup();
+    matchMedia('(prefers-color-scheme: light)').addEventListener('change', () => { if (Store.state.theme === 'auto') applyTheme(); });
+
+    // add any repeats that are due
+    const due = Store.runRepeats();
+    if (due) setTimeout(() => notify(due + (due === 1 ? ' repeat was' : ' repeats were') + ' added'), 500);
+
+    document.addEventListener('visibilitychange', () => {
+      if (document.hidden) return;
+      const n = Store.runRepeats();
+      if (n) notify(n + (n === 1 ? ' repeat was' : ' repeats were') + ' added');
+      if (sheet.hidden) render();
+      // look for updates every 30 mins or so
+      if (Date.now() - lastCheck > 30 * 60000) checkUpdate(false);
+    });
+
+    // show whats new once (only for people who already used it)
+    if (Store.state.seen < 3) {
+      const old = Store.state.tx.length > 0;
+      Store.set('seen', 3);
+      if (old && !new URLSearchParams(location.search).get('new')) setTimeout(() => { if (sheet.hidden) openWhatsNew(); }, 700);
+    }
   }
 
-  return { activity, isInstalled, start };
+  return { activity, isInstalled, start, VERSION, hasUpdate: () => !!waitingSW };
 })();
 
 App.start();

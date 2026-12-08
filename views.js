@@ -15,6 +15,21 @@ const ICON = {
   phone: '<rect x="7" y="3" width="10" height="18" rx="2.5"/><path d="M11 17.5h2"/>',
   save: '<path d="M12 4v11M7 10l5 5 5-5M5 20h14"/>',
   open: '<path d="M12 20V9M7 14l5-5 5 5M5 4h14"/>',
+  repeat: '<path d="M17 3l3 3-3 3M20 6H8a4 4 0 0 0-4 4v1M7 21l-3-3 3-3M4 18h12a4 4 0 0 0 4-4v-1"/>',
+  owe: '<circle cx="9" cy="8" r="3.2"/><path d="M3 19c.8-3 3.2-4.5 6-4.5s5.2 1.5 6 4.5M17 8h4M19 6v4"/>',
+  sound: '<path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4zM16 9a4 4 0 0 1 0 6M18.5 6.5a7.5 7.5 0 0 1 0 11"/>',
+  sheet: '<rect x="4" y="3.5" width="16" height="17" rx="2"/><path d="M4 9h16M4 14.5h16M10 9v11.5"/>',
+  eye: '<path d="M2.5 12s3.5-6.5 9.5-6.5 9.5 6.5 9.5 6.5-3.5 6.5-9.5 6.5S2.5 12 2.5 12z"/><circle cx="12" cy="12" r="2.8"/>',
+  eyeoff: '<path d="M3 3l18 18M10.6 6.1A10 10 0 0 1 12 5.5c6 0 9.5 6.5 9.5 6.5a17 17 0 0 1-2.7 3.4M6.3 7.3C3.9 8.9 2.5 12 2.5 12s3.5 6.5 9.5 6.5c1.6 0 3-.4 4.2-1M9.9 10a2.8 2.8 0 0 0 4 4"/>',
+  shield: '<path d="M12 3.5 5 6v5.5c0 4.2 2.9 7.7 7 9 4.1-1.3 7-4.8 7-9V6z"/><path d="m9 12 2.2 2.2L15.5 10"/>',
+  palette: '<path d="M12 3.5a8.5 8.5 0 1 0 0 17c1.2 0 1.8-.8 1.8-1.7 0-1-.8-1.4-.8-2.4 0-1 .8-1.6 1.8-1.6H17a3.5 3.5 0 0 0 3.5-3.5c0-4.4-3.8-7.8-8.5-7.8z"/><circle cx="7.8" cy="11" r="1.1"/><circle cx="10.5" cy="7.5" r="1.1"/><circle cx="15" cy="7.8" r="1.1"/>',
+  moon: '<path d="M19.5 14.5A8 8 0 0 1 9.5 4.5a8 8 0 1 0 10 10z"/>',
+  pots: '<path d="M5 9h14l-1.2 10a1.5 1.5 0 0 1-1.5 1.3H7.7a1.5 1.5 0 0 1-1.5-1.3z"/><path d="M8 9V7a4 4 0 0 1 8 0v2"/>',
+  gift: '<rect x="4" y="9" width="16" height="11" rx="1.5"/><path d="M3 9h18M12 9v11M12 9c-1.5-3.5-5.5-4-5.5-1.5S10 9 12 9zM12 9c1.5-3.5 5.5-4 5.5-1.5S14 9 12 9z"/>',
+  cam: '<path d="M4 8h3l1.5-2.5h7L17 8h3a1 1 0 0 1 1 1v9.5a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1z"/><circle cx="12" cy="13.5" r="3.5"/>',
+  clip: '<path d="m20 11.5-7.6 7.6a4.6 4.6 0 0 1-6.5-6.5l8-8a3 3 0 0 1 4.3 4.3l-8 8a1.5 1.5 0 0 1-2.2-2.2L15.4 7"/>',
+  share: '<path d="M12 15V3.5M7.5 8 12 3.5 16.5 8M5 12.5V19a1.5 1.5 0 0 0 1.5 1.5h11A1.5 1.5 0 0 0 19 19v-6.5"/>',
+  update: '<path d="M20 12a8 8 0 1 1-2.3-5.7M20 4v4.5h-4.5"/>',
   trash: '<path d="M5 7h14M10 7V5h4v2M7 7l1 13h8l1-13"/>'
 };
 const ic = n => `<svg viewBox="0 0 24 24">${ICON[n]}</svg>`;
@@ -37,6 +52,8 @@ function dayLabel(iso) {
   if (iso === todayISO()) return 'Today';
   const y = new Date(); y.setDate(y.getDate() - 1);
   if (iso === todayISO(y)) return 'Yesterday';
+  const tm = new Date(); tm.setDate(tm.getDate() + 1);
+  if (iso === todayISO(tm)) return 'Tomorrow';
   const [yy, mm, dd] = iso.split('-').map(Number);
   const d = new Date(yy, mm - 1, dd);
   const o = { weekday: 'short', month: 'short', day: 'numeric' };
@@ -52,13 +69,15 @@ function cardHTML(type, opts = {}) {
   return `
     <div class="card ${type}">
       <div class="card-top"><span class="b-logo">b</span><span class="card-tier">${c.tier}</span></div>
-      ${opts.mini ? '' : `<div class="card-bal"><div class="label">Checking Account</div><div class="num">${money(Store.checking())}</div></div>`}
+      ${opts.mini ? '' : `<div class="card-bal">
+        <div class="label">Checking Account <button class="eye" data-action="toggle-bal" aria-label="${s.hideBal ? 'Show' : 'Hide'} balance">${ic(s.hideBal ? 'eyeoff' : 'eye')}</button></div>
+        <div class="num">${s.hideBal ? Store.state.currency + '••••' : money(Store.checking())}</div></div>`}
       <div class="card-bot"><span>${opts.mini ? '' : esc(s.name ? s.name.toUpperCase() : 'BUCKME MEMBER')}</span><span>•••• ${s.last4}</span></div>
     </div>`;
 }
 
 function avatar(t) {
-  if (t.cat === 'savings' || t.cat === 'from_savings') return '<span class="av bm">b</span>';
+  if (MOVES.includes(t.cat)) return '<span class="av bm">b</span>';
   const c = catInfo(t.type, t.cat);
   const letter = t.cat === 'pay' && t.to ? t.to.trim()[0] : (t.note.trim()[0] || c.label[0]);
   return `<span class="av" style="background:${c.color}">${esc(letter || '?')}</span>`;
@@ -71,10 +90,17 @@ function txRow(t) {
   let sub = c.label + ' · ' + dayLabel(t.date);
   if (t.cat === 'pay' && t.note) sub = t.note + ' · ' + dayLabel(t.date);
   if (t.cat === 'savings' || t.cat === 'from_savings') sub = 'Family Savings · ' + dayLabel(t.date);
+  if (t.cat === 'pot' || t.cat === 'from_pot') sub = 'Savings pot · ' + dayLabel(t.date);
+  if (t.cat === 'payback') { title = (t.to || 'Someone') + ' paid you back'; sub = (t.note ? t.note + ' · ' : '') + dayLabel(t.date); }
+  let tags = '';
+  if (t.owed && !t.repaid) tags += '<span class="tag owe">Owes you</span>';
+  if (t.owed && t.repaid) tags += '<span class="tag">Paid back</span>';
+  if (t.rep) tags += `<span class="tag rep">${ic('repeat')}Repeat</span>`;
+  if (t.receipt) tags += `<span class="tag rep">${ic('clip')}Receipt</span>`;
   return `
     <button class="tx" data-action="edit-tx" data-id="${esc(t.id)}">
       ${avatar(t)}
-      <div class="rt"><div class="t1">${esc(title)}</div><div class="t2">${esc(sub)}</div></div>
+      <div class="rt"><div class="t1">${esc(title)}</div><div class="t2">${esc(sub)}${tags}</div></div>
       <span class="amt num ${t.type === 'in' ? 'pos' : ''}">${money(t.type === 'in' ? t.amount : -t.amount, true)}</span>
     </button>`;
 }
@@ -92,6 +118,16 @@ function row(o) {
 function atmLink() {
   const apple = /iphone|ipad|ipod|macintosh/i.test(navigator.userAgent);
   return apple ? 'https://maps.apple.com/?q=ATM' : 'https://www.google.com/maps/search/ATM+near+me/';
+}
+
+function repeatWhen(r) {
+  const every = r.every === 'week' ? 'Every week' : r.every === '2week' ? 'Every 2 weeks' : 'Every month';
+  return every + ' · next ' + dayLabel(r.next);
+}
+
+function repeatName(r) {
+  if (r.kind === 'pay') return 'Pay ' + (r.to || 'someone');
+  return r.note || catInfo(r.kind, r.cat).label;
 }
 
 const FAQS = [
@@ -129,6 +165,7 @@ const Views = {
     }
 
     return `
+      ${App.hasUpdate() ? `<button class="update-bar" data-action="apply-update">${ic('update')}<span><b>New BuckMe update ready</b> Tap to update</span></button>` : ''}
       <div class="home-grid">
         <div>
           ${cardHTML(s.card)}
@@ -144,13 +181,18 @@ const Views = {
             ${row({ icon: 'vault', href: '#savings', t1: 'Family Savings', t2: saveSub, rv: money(s.savings),
               extra: s.target ? `<div class="bar mini-bar"><i style="width:${pct}%"></i></div>` : '' })}
             ${monthRow}
+            ${Views.potsRow()}
+            ${Views.oweRow()}
+            ${Views.repeatRow()}
             ${row({ icon: 'star', href: '#savings', t1: 'Perks', t2: unlockedCount + ' of 5 cards unlocked' })}
             ${row({ icon: 'pin', href: atmLink(), external: true, t1: 'ATM Finder', t2: 'Set Destination' })}
+            ${row({ icon: 'gift', action: 'wrapped', t1: 'BuckMe Wrapped', t2: 'Your ' + monthName() + ' so far' })}
           </div>
 
         </div>
 
         <div>
+          ${Views.chart()}
           <div class="section-title"><h2>Recent</h2>${recent.length ? '<a class="link" href="#activity">View Transactions</a>' : ''}</div>
           <div class="list">
             ${recent.length ? recent.map(txRow).join('') : `
@@ -165,6 +207,57 @@ const Views = {
           </div>
         </div>
       </div>`;
+  },
+
+  chart() {
+    const s = Store.state;
+    if (!s.tx.length) return '';
+    const h = Store.history(30);
+    const vals = h.map(p => p.bal);
+    const lo = Math.min(0, ...vals), hi = Math.max(...vals, lo + 100);
+    const W = 300, H = 90, pad = 4;
+    const x = i => (i / (h.length - 1)) * W;
+    const y = v => pad + (1 - (v - lo) / (hi - lo)) * (H - pad * 2);
+    const line = h.map((p, i) => (i ? 'L' : 'M') + x(i).toFixed(1) + ' ' + y(p.bal).toFixed(1)).join(' ');
+    const change = vals[vals.length - 1] - vals[0];
+    const hidden = s.hideBal;
+    return `
+      <div class="section-title"><h2>Checking</h2><span class="label">Last 30 days</span></div>
+      <div class="box chart">
+        <div class="chart-top">
+          <div><div class="label">Balance</div><div class="num big-n">${hidden ? esc(s.currency) + '••••' : money(vals[vals.length - 1])}</div></div>
+          <div class="chg ${change >= 0 ? 'pos' : 'neg'}">${hidden ? '' : money(change, true)}</div>
+        </div>
+        <svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" aria-hidden="true">
+          <defs><linearGradient id="cg" x1="0" x2="0" y1="0" y2="1"><stop offset="0" style="stop-color:var(--purple)" stop-opacity=".35"/><stop offset="1" style="stop-color:var(--purple)" stop-opacity="0"/></linearGradient></defs>
+          ${lo < 0 ? `<line x1="0" x2="${W}" y1="${y(0)}" y2="${y(0)}" class="zero"/>` : ''}
+          <path d="${line} L${W} ${H} L0 ${H} Z" fill="url(#cg)"/>
+          <path d="${line}" class="ln"/>
+        </svg>
+        <div class="chart-dates"><span>${dayLabel(h[0].date)}</span><span>Today</span></div>
+      </div>`;
+  },
+
+  potsRow() {
+    const p = Store.state.pots;
+    if (!p.length) return '';
+    const total = p.reduce((a, x) => a + x.saved, 0);
+    return row({ icon: 'pots', href: '#savings', t1: 'Savings pots', t2: p.length === 1 ? esc(p[0].name) : p.length + ' pots', rv: money(total) });
+  },
+
+  oweRow() {
+    const list = Store.owed();
+    if (!list.length) return '';
+    const total = list.reduce((a, t) => a + t.amount, 0);
+    const people = new Set(list.map(t => t.to.trim().toLowerCase())).size;
+    return row({ icon: 'owe', action: 'owed', t1: 'Owed to you', t2: people + (people === 1 ? ' person owes you' : ' people owe you'), rv: money(total) });
+  },
+
+  repeatRow() {
+    const r = Store.state.repeats.slice().sort((a, b) => (a.next < b.next ? -1 : 1));
+    if (!r.length) return row({ icon: 'repeat', action: 'repeats', t1: 'Repeats', t2: 'Add bills and paychecks that come back' });
+    const n = r[0];
+    return row({ icon: 'repeat', action: 'repeats', t1: 'Repeats', t2: 'Next: ' + esc(repeatName(n)) + ' · ' + dayLabel(n.next), rv: r.length });
   },
 
   breakdown(mk) {
@@ -191,7 +284,7 @@ const Views = {
         <h1 style="margin-bottom:14px">Transactions</h1>
         <input class="search" id="search" type="search" placeholder="Search" value="${esc(f.q)}" autocomplete="off">
         <div class="chips">
-          ${[['all', 'All'], ['month', 'This month'], ['in', 'Money in'], ['out', 'Money out'], ['pay', 'Payments'], ['savings', 'Savings']]
+          ${[['all', 'All'], ['month', 'This month'], ['in', 'Money in'], ['out', 'Money out'], ['pay', 'Payments'], ['owed', 'Owed to you'], ['repeat', 'Repeats'], ['savings', 'Savings']]
             .map(([k, l]) => `<button class="chip ${f.filter === k ? 'on' : ''}" data-action="filter" data-filter="${k}">${l}</button>`).join('')}
         </div>
         <div id="activityList"></div>
@@ -206,6 +299,8 @@ const Views = {
       if (f.filter === 'in' && t.type !== 'in') return false;
       if (f.filter === 'out' && t.type !== 'out') return false;
       if (f.filter === 'pay' && t.cat !== 'pay') return false;
+      if (f.filter === 'owed' && !(t.owed && !t.repaid)) return false;
+      if (f.filter === 'repeat' && !t.rep) return false;
       if (f.filter === 'savings' && t.cat !== 'savings' && t.cat !== 'from_savings') return false;
       if (f.filter === 'month' && monthKey(t.date) !== mk) return false;
       if (q) {
@@ -268,7 +363,7 @@ const Views = {
       </div>`;
 
     const perks = `
-      <div class="section-title"><h2>Perks</h2><span class="label">Tap a card to use it</span></div>
+      <div class="section-title"><h2>Perks</h2><button class="link" data-action="share-card">${ic('share')}Share my card</button></div>
       <div class="perks">
         ${Object.keys(CARDS).map(k => {
           const open = s.unlocked.includes(k);
@@ -281,7 +376,20 @@ const Views = {
         }).join('')}
       </div>`;
 
-    return `<div class="save-grid"><div>${hero}${goals}</div><div>${perks}</div></div>`;
+    const pots = `
+      <div class="section-title"><h2>Savings pots</h2><button class="link" data-action="new-pot">+ New pot</button></div>
+      ${s.pots.length ? `<div class="list">${s.pots.map(p => {
+        const pc = p.target ? Math.min(100, p.saved / p.target * 100) : 0;
+        return `<button class="row" data-action="open-pot" data-id="${esc(p.id)}">
+          <span class="ri">${ic('pots')}</span>
+          <div class="rt"><div class="t1">${esc(p.name)}</div>
+            <div class="t2">${p.target ? (p.saved >= p.target ? 'Goal hit' : money(p.target - p.saved) + ' to go') : 'No goal'}</div>
+            ${p.target ? `<div class="bar mini-bar"><i style="width:${pc}%"></i></div>` : ''}</div>
+          <span class="rv num">${money(p.saved)}</span>${CHEV}
+        </button>`;
+      }).join('')}</div>` : `<div class="list"><div class="empty">Saving for something on the side? Make a pot like "New whip" or "Vice City trip".</div></div>`}`;
+
+    return `<div class="save-grid"><div>${hero}${goals}${pots}</div><div>${perks}</div></div>`;
   },
 
   more() {
@@ -290,12 +398,14 @@ const Views = {
     return `
       <div class="narrow">
         <h1 style="margin-bottom:6px">More</h1>
+        ${App.hasUpdate() ? `<button class="update-bar" data-action="apply-update" style="margin-top:14px">${ic('update')}<span><b>New BuckMe update ready</b> Tap to update</span></button>` : ''}
         <div class="section-title"><h2>Account</h2></div>
         <div class="list">
           ${row({ icon: 'user', action: 'set-name', t1: 'Name on card', rv: s.name ? esc(s.name) : '<span class="muted">Not set</span>' })}
           ${row({ icon: 'coin', action: 'set-currency', t1: 'Currency', rv: esc(s.currency) })}
           ${row({ icon: 'chart', action: 'set-budget', t1: 'Monthly budget', rv: s.budget ? money(s.budget) : '<span class="muted">Off</span>' })}
           ${row({ icon: 'vault', action: 'set-target', t1: 'Family Savings goal', rv: s.target ? money(s.target) : '<span class="muted">Not set</span>' })}
+          ${row({ icon: 'repeat', action: 'repeats', t1: 'Repeats', t2: 'Bills, paychecks and subscriptions', rv: Store.state.repeats.length || '' })}
           <button class="row" data-action="toggle-lock">
             <span class="ri">${ic('lock')}</span>
             <div class="rt"><div class="t1">Lock Family Savings</div><div class="t2">Like the game, money that goes in stays in</div></div>
@@ -303,12 +413,36 @@ const Views = {
           </button>
         </div>
 
+        <div class="section-title"><h2>Look</h2></div>
+        <div class="list">
+          ${row({ icon: 'moon', action: 'set-theme', t1: 'Theme', rv: { dark: 'Dark', light: 'Light', auto: 'Match device' }[s.theme] })}
+          ${row({ icon: 'palette', action: 'set-accent', t1: 'App colour', rv: `<span class="swatch" style="background:${ACCENTS[s.accent][0]}"></span>` })}
+        </div>
+
+        <div class="section-title"><h2>Security</h2></div>
+        <div class="list">
+          ${row({ icon: 'shield', action: 'lock-settings', t1: 'App lock', t2: Lock.isOn() ? (Lock.hasBio() ? 'PIN + Face ID / fingerprint' : 'PIN') : 'Off', rv: Lock.isOn() ? 'On' : '' })}
+        </div>
+
         <div class="section-title"><h2>App</h2></div>
         <div class="list">
           ${installed
             ? row({ icon: 'phone', t1: 'Installed', t2: 'You\'re using BuckMe as an app', noChev: true })
             : row({ icon: 'phone', action: 'install', t1: 'Install BuckMe', t2: 'Home screen on phone, app on PC' })}
+          <button class="row" data-action="toggle-sound">
+            <span class="ri">${ic('sound')}</span>
+            <div class="rt"><div class="t1">Sounds &amp; vibration</div><div class="t2">Cha-ching when money moves</div></div>
+            <span class="sw ${s.sound ? 'on' : ''}"></span>
+          </button>
+          <button class="row" data-action="toggle-bal">
+            <span class="ri">${ic('eyeoff')}</span>
+            <div class="rt"><div class="t1">Hide balance</div><div class="t2">For when people are looking at your screen</div></div>
+            <span class="sw ${s.hideBal ? 'on' : ''}"></span>
+          </button>
           ${row({ icon: 'save', action: 'export', t1: 'Back Up', t2: 'Download a backup file' })}
+          ${row({ icon: 'sheet', action: 'export-csv', t1: 'Export to spreadsheet', t2: 'CSV file for Excel or Google Sheets' })}
+          ${row({ icon: 'star', action: 'whats-new', t1: 'What\'s new', t2: 'See what changed in ' + App.VERSION })}
+          ${row({ icon: 'update', action: 'check-update', t1: 'Version ' + App.VERSION, t2: App.hasUpdate() ? 'Update ready, tap to install' : 'Check for updates' })}
           ${row({ icon: 'open', action: 'import', t1: 'Restore', t2: 'Load a backup file' })}
           ${row({ icon: 'trash', action: 'reset', t1: 'Reset BuckMe', t2: 'Deletes everything on this device', cls: 'danger' })}
         </div>

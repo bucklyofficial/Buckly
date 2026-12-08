@@ -1,0 +1,222 @@
+// app lock: pin + face id / fingerprint
+// saved apart from the money data so backups dont carry ur pin to another device
+
+const Lock = (() => {
+  const KEY = 'buckme:lock';
+  const AUTO_MS = 60000; // lock again after 1 min away
+  let cfg = load();
+  let unlocked = !cfg;
+  let hiddenAt = 0;
+  let screen = null;
+
+  function load() {
+    try {
+      const c = JSON.parse(localStorage.getItem(KEY) || 'null');
+      return c && c.hash && c.salt ? c : null;
+    } catch (e) { return null; }
+  }
+  function save() {
+    try {
+      if (cfg) localStorage.setItem(KEY, JSON.stringify(cfg));
+      else localStorage.removeItem(KEY);
+    } catch (e) {}
+  }
+
+  const b64 = buf => btoa(String.fromCharCode(...new Uint8Array(buf)));
+  const unb64 = s => Uint8Array.from(atob(s), c => c.charCodeAt(0));
+  const rand = n => crypto.getRandomValues(new Uint8Array(n));
+
+  async function hash(pin, salt) {
+    if (crypto.subtle) {
+      const d = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(salt + ':' + pin));
+      return b64(d);
+    }
+    let h = 7;
+    for (const c of salt + pin) h = (h * 31 + c.charCodeAt(0)) | 0;
+    return String(h);
+  }
+
+  async function setPin(pin) {
+    const salt = b64(rand(16));
+    cfg = { hash: await hash(pin, salt), salt, bio: cfg ? cfg.bio : '', fails: 0, until: 0 };
+    save();
+  }
+  async function check(pin) { return !!cfg && (await hash(pin, cfg.salt)) === cfg.hash; }
+  function off() { cfg = null; unlocked = true; save(); }
+  const isOn = () => !!cfg;
+  const hasBio = () => !!(cfg && cfg.bio);
+
+  async function bioAvailable() {
+    try {
+      return !!(window.PublicKeyCredential && window.isSecureContext &&
+        await PublicKeyCredential.isUserVerifyingPlatformAuthenticatorAvailable());
+    } catch (e) { return false; }
+  }
+
+  async function enableBio() {
+    const cred = await navigator.credentials.create({
+      publicKey: {
+        challenge: rand(32),
+        rp: { name: 'BuckMe' },
+        user: { id: rand(16), name: 'BuckMe', displayName: 'BuckMe' },
+        pubKeyCredParams: [{ type: 'public-key', alg: -7 }, { type: 'public-key', alg: -257 }],
+        authenticatorSelection: { authenticatorAttachment: 'platform', userVerification: 'required', residentKey: 'discouraged' },
+        timeout: 60000
+      }
+    });
+    cfg.bio = b64(cred.rawId);
+    save();
+  }
+  function disableBio() { if (cfg) { cfg.bio = ''; save(); } }
+
+  async function bioCheck() {
+    await navigator.credentials.get({
+      publicKey: {
+        challenge: rand(32),
+        allowCredentials: [{ type: 'public-key', id: unb64(cfg.bio) }],
+        userVerification: 'required',
+        timeout: 60000
+      }
+    });
+    return true;
+  }
+
+  // number pad, used on the lock screen and when setting a pin
+  function pad(el, opts) {
+    let val = '';
+    el.innerHTML = `
+      <div class="pin-title">${opts.title}</div>
+      <div class="pin-sub">${opts.sub || ''}</div>
+      <div class="pin-dots">${'<i></i>'.repeat(4)}</div>
+      <div class="pin-keys">
+        ${[1, 2, 3, 4, 5, 6, 7, 8, 9].map(n => `<button type="button" data-k="${n}">${n}</button>`).join('')}
+        ${opts.bio ? '<button type="button" data-k="bio" class="pk-bio" aria-label="Use Face ID or fingerprint"><svg viewBox="0 0 24 24"><path d="M7 3.5H5A1.5 1.5 0 0 0 3.5 5v2M17 3.5h2A1.5 1.5 0 0 1 20.5 5v2M7 20.5H5A1.5 1.5 0 0 1 3.5 19v-2M17 20.5h2a1.5 1.5 0 0 0 1.5-1.5v-2M9 9.5v1M15 9.5v1M12 9.5v3.5h-1M9.5 16c1.5 1 3.5 1 5 0"/></svg></button>' : '<span></span>'}
+        <button type="button" data-k="0">0</button>
+        <button type="button" data-k="del" class="pk-del" aria-label="Delete">⌫</button>
+      </div>
+      ${opts.foot || ''}`;
+    const dots = el.querySelectorAll('.pin-dots i');
+    const sub = el.querySelector('.pin-sub');
+    let busy = false;
+    let queue = [];
+    const paint = () => dots.forEach((d, i) => d.classList.toggle('on', i < val.length));
+    async function press(k) {
+      // fast typers: keep keys pressed while we check the pin
+      if (busy) { if (k !== 'bio') queue.push(k); return; }
+      if (k === 'bio') { opts.bio(); return; }
+      if (k === 'del') { val = val.slice(0, -1); paint(); return; }
+      if (val.length >= 4) return;
+      val += k;
+      paint();
+      if (val.length === 4) {
+        busy = true;
+        const v = val;
+        await new Promise(r => setTimeout(r, 120));
+        const ok = await opts.done(v);
+        busy = false;
+        if (!ok) {
+          el.querySelector('.pin-dots').classList.remove('shake');
+          void el.offsetWidth;
+          el.querySelector('.pin-dots').classList.add('shake');
+          if (navigator.vibrate) try { navigator.vibrate(80); } catch (e) {}
+        }
+        val = '';
+        paint();
+        const q = queue;
+        queue = [];
+        for (const x of q) await press(x);
+      }
+    }
+    el.addEventListener('click', e => { const b = e.target.closest('[data-k]'); if (b) press(b.dataset.k); });
+    const key = e => {
+      if (!document.contains(el)) { document.removeEventListener('keydown', key); return; }
+      if (/^[0-9]$/.test(e.key)) { e.preventDefault(); press(e.key); }
+      else if (e.key === 'Backspace') { e.preventDefault(); press('del'); }
+    };
+    document.addEventListener('keydown', key);
+    return {
+      setSub(t) { sub.textContent = t; },
+      stop() { document.removeEventListener('keydown', key); }
+    };
+  }
+
+  // the lock screen
+  function show(onUnlock) {
+    if (screen) return;
+    unlocked = false;
+    document.documentElement.classList.add('locked');
+    screen = document.createElement('div');
+    screen.className = 'lock-screen';
+    screen.innerHTML = '<div class="lock-in"><span class="b-logo big">b</span><div class="lock-pad"></div></div>';
+    document.body.appendChild(screen);
+
+    const done = () => {
+      p.stop();
+      screen.remove();
+      screen = null;
+      unlocked = true;
+      cfg.fails = 0;
+      cfg.until = 0;
+      save();
+      document.documentElement.classList.remove('locked');
+      if (onUnlock) onUnlock();
+    };
+
+    const bio = hasBio() ? async () => {
+      try { await bioCheck(); done(); } catch (e) { p.setSub('Use your PIN instead'); }
+    } : null;
+
+    const p = pad(screen.querySelector('.lock-pad'), {
+      title: 'Enter your PIN',
+      sub: '',
+      bio,
+      foot: '<button type="button" class="pin-forgot">Forgot PIN?</button>',
+      done: async v => {
+        const wait = cfg.until - Date.now();
+        if (wait > 0) { p.setSub('Too many tries. Wait ' + Math.ceil(wait / 1000) + 's'); return false; }
+        if (await check(v)) { done(); return true; }
+        cfg.fails = (cfg.fails || 0) + 1;
+        if (cfg.fails >= 5) { cfg.until = Date.now() + 30000; cfg.fails = 0; p.setSub('Too many tries. Wait 30s'); }
+        else p.setSub('Wrong PIN');
+        save();
+        return false;
+      }
+    });
+
+    // forgot pin = wipe everything (theres no other way in, its all on the device)
+    const forgot = screen.querySelector('.pin-forgot');
+    forgot.addEventListener('click', () => {
+      if (forgot.dataset.armed) {
+        Store.reset();
+        if (window.Receipts) Receipts.clear().catch(() => {});
+        off();
+        done();
+        return;
+      }
+      forgot.dataset.armed = '1';
+      forgot.textContent = 'This erases everything in BuckMe. Tap again to erase';
+      forgot.classList.add('armed');
+      setTimeout(() => {
+        if (!document.contains(forgot)) return;
+        delete forgot.dataset.armed;
+        forgot.textContent = 'Forgot PIN?';
+        forgot.classList.remove('armed');
+      }, 4000);
+    });
+
+    if (bio) setTimeout(bio, 350);
+  }
+
+  // hide stuff before anything renders
+  if (cfg) document.documentElement.classList.add('locked');
+
+  function init(onUnlock) {
+    if (cfg && !unlocked) show(onUnlock);
+    document.addEventListener('visibilitychange', () => {
+      if (document.hidden) { hiddenAt = Date.now(); return; }
+      if (cfg && unlocked && hiddenAt && Date.now() - hiddenAt > AUTO_MS) show();
+    });
+  }
+
+  return { isOn, hasBio, setPin, check, off, bioAvailable, enableBio, disableBio, bioCheck, pad, init, isUnlocked: () => unlocked };
+})();

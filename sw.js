@@ -1,11 +1,13 @@
 // offline stuff
 // CHANGE VERSION EVERY UPDATE or phones keep the old one
-const VERSION = 'buckme-v5';
+const VERSION = 'buckme-v7';
 const SHELL = [
   './',
   './index.html',
   './styles.css',
   './store.js',
+  './lock.js',
+  './extras.js',
   './views.js',
   './app.js',
   './manifest.webmanifest',
@@ -16,7 +18,13 @@ const SHELL = [
 ];
 
 self.addEventListener('install', e => {
-  e.waitUntil(caches.open(VERSION).then(c => c.addAll(SHELL)).then(() => self.skipWaiting()));
+  // grab fresh copies, not old ones from the browser cache
+  e.waitUntil(caches.open(VERSION).then(c => c.addAll(SHELL.map(u => new Request(u, { cache: 'reload' })))));
+});
+
+// the app tells us when to switch to the new version (the Update button)
+self.addEventListener('message', e => {
+  if (e.data === 'skip') self.skipWaiting();
 });
 
 self.addEventListener('activate', e => {
