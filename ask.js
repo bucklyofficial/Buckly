@@ -126,11 +126,53 @@ const Ask = (() => {
     return { total: sum(list), n: list.length };
   }
 
+  // questions about the app. most need a word like "app", "buckly", "it" or "you"
+  // so money questions like "how much did my kid spend" still go to the money answers
+  const ABOUT = [
+    { w: ['buckme', 'buck me', 'new name', 'renamed', 'name change', 'old name'], any: true,
+      a: () => ans('BuckMe is now Buckly! Same app, new name. Your money, savings, profiles and settings are all still here.') },
+    { w: ['kid', 'kids', 'kid friendly', 'child', 'children', 'family friendly', 'teen', 'teens', 'teenager', 'parent', 'parents', 'age', 'old enough'],
+      a: () => Family.isKid()
+        ? ans('Yep! You\'re in Kid mode. Your parent sends your allowance, you earn more by doing chores, and you choose how much to save. No ads and no real money.')
+        : ans(`Yes! Buckly is made to be kid friendly:<br>• no ads and no chatting with strangers<br>• no real money and no bank details<br>• <b>Kid mode</b>: parents give allowance, set chores and add a savings match, and kids can't add money themselves<br><br>Kids under 13 should use it with a parent.`,
+          [{ label: 'Set up Kid mode', action: 'kids' }]) },
+    { w: ['safe', 'secure', 'security', 'private', 'privacy', 'data', 'hack', 'hacked', 'scam', 'legit', 'trust', 'steal', 'track', 'tracking', 'sell'],
+      a: () => ans(`Yes. Everything you add stays on <b>this device</b>. There's no account server, so nothing is uploaded, shared or sold, and there are no ads or trackers.<br><br>Want it locked? Add a PIN or Face ID in More, then App lock.`,
+        [{ label: 'Privacy Policy', legal: 'privacy' }]) },
+    { w: ['free', 'cost', 'costs', 'price', 'paid version', 'premium', 'in app purchases', 'pay for'],
+      a: () => ans('Buckly is 100% free. No subscriptions, no ads and nothing to buy.') },
+    { w: ['bank', 'real money', 'real bank', 'connect', 'credit card', 'debit card', 'interest', 'deposit', 'withdraw'],
+      a: () => ans('Buckly isn\'t a bank and doesn\'t touch real money. You add what comes in and goes out, and Buckly keeps track, plans ahead and helps you save. Your cards in Buckly are just for fun.') },
+    { w: ['ads', 'advert', 'adverts', 'advertising', 'commercials'],
+      a: () => ans('No ads. Ever.') },
+    { w: ['offline', 'internet', 'wifi', 'data plan', 'no signal'],
+      a: () => ans('Once Buckly is installed it works offline. You only need internet for updates and to open links.') },
+    { w: ['iphone', 'android', 'pc', 'computer', 'laptop', 'mac', 'windows', 'chromebook', 'ipad', 'tablet'],
+      a: () => ans('Buckly works on iPhone, Android, iPad and any computer. Each device keeps its own data, so use Back Up and Restore in More to move it.') },
+    { w: ['who made', 'who created', 'who owns', 'who built', 'company', 'made by', 'developer', 'developers'],
+      a: () => ans('Buckly is built by the Buckly team. Follow <b>@BucklyOfficial</b> on X for news and updates.') },
+    { w: ['ai', 'robot', 'bot', 'chatgpt', 'are you real', 'are you human', 'who are you', 'what are you'],
+      a: () => ans('I\'m Buckly\'s built-in helper. I\'m not an AI chatbot: I run right on your device and your questions never leave it.') },
+    { w: ['terms', 'terms of use', 'rules', 'policy', 'legal'],
+      a: () => ans('You can read them any time in More, then Legal.', [{ label: 'Terms of Use', legal: 'terms' }, { label: 'Privacy Policy', legal: 'privacy' }]) },
+    { w: ['what is buckly', 'what is this', 'what is this app', 'about buckly', 'about this app'], any: true,
+      a: () => ans('Buckly is a free, private money app. Track what you spend, save with Family Savings and pots, unlock new cards, request money from friends and teach kids to save. Everything stays on your device.') }
+  ];
+  function about(t) {
+    const appy = / (app|apps|buckly|this app|is this|is it|does it|can it|will it|are you|do you|can you|you guys) /.test(t);
+    if (/ (kid|kids|family|child|children) (friendly|safe) | safe for (kids|children|my kid|my kids|my child) /.test(t)) return ABOUT[1].a();
+    for (const x of ABOUT) if ((x.any || appy) && has(t, x.w)) return x.a();
+    return null;
+  }
+
   const intents = [
     // hello / thanks
     { test: t => /^ (hi|hey|hello|yo|sup|hii|heyy|hola|wassup|wsg|whats up|what is up) /.test(t), run: () =>
       ans(`Yo${Store.state.name ? ' ' + esc(Store.state.name) : ''}! Ask me anything about your money, or tap a question below.`) },
     { test: t => has(t, ['thank you', 'appreciate', 'goat']), run: () => ans('Anytime. Keep bucking yourself 💜') },
+
+    // questions about buckly itself (is it safe, free, kid friendly...)
+    { test: t => !!about(t), run: t => about(t) },
 
     // what can u do
     { test: t => has(t, ['help', 'what can you do', 'what do you do', 'commands', 'questions']), run: () =>
@@ -280,7 +322,7 @@ const Ask = (() => {
       if (has(t, ['spent', 'how much'])) {
         const r = spentIn(p);
         return ans(r.n ? `You spent ${b(money(r.total))} ${p.label} across ${r.n} ${r.n === 1 ? 'transaction' : 'transactions'}.` : `You haven't spent anything ${p.label}. Nice.`,
-          [{ label: 'Where did it go?', ask: 'Where did my money go ' + p.label }]);
+          r.n ? [{ label: 'Where did it go?', ask: 'Where did my money go ' + p.label }] : [{ label: 'Add a spend', action: 'spend' }]);
       }
       return null;
     } }
@@ -308,7 +350,6 @@ const Ask = (() => {
 
   function howTo(t) {
     const H = [
-      [['buckme', 'buck me', 'new name', 'rename', 'renamed', 'name change'], 'BuckMe is now Buckly! Same app, new name. All your money, savings, profiles and settings are exactly where you left them.'],
       [['request', 'link', 'pay me back', 'owe me'], 'To request money: Pay Someone, turn on "They\'ll pay me back", tap Pay, then tap Request on the notification. Send the link in a text or DM.'],
       [['lock', 'pin', 'face id', 'faceid', 'fingerprint', 'password'], 'Go to More, then App lock, and set a 4 digit PIN. You can turn on Face ID or fingerprint after.'],
       [['install', 'home screen', 'download', 'app'], 'More, then Install Buckly. On iPhone: Safari, Share, Add to Home Screen.'],
@@ -343,6 +384,7 @@ const Ask = (() => {
     const acts = (actions || []).map(a => a.href
       ? `<a class="chat-act" href="${a.href}" data-action="close">${a.label}</a>`
       : a.ask ? `<button class="chat-act" data-ask="${esc(a.ask)}">${a.label}</button>`
+      : a.legal ? `<button class="chat-act" data-legal="${a.legal}">${a.label}</button>`
       : `<button class="chat-act" data-action="${a.action}">${a.label}</button>`).join('');
     return `<div class="msg ${who}">${who === 'bot' ? '<span class="b-logo">b</span>' : ''}<div class="bub">${html}${acts ? '<div class="chat-acts">' + acts + '</div>' : ''}</div></div>`;
   }
@@ -386,10 +428,35 @@ const Ask = (() => {
         send(inp.value);
         inp.value = '';
       });
+      const chips = root.querySelector('#chips');
       root.addEventListener('click', e => {
         const a = e.target.closest('[data-ask]');
-        if (a) send(a.dataset.ask);
+        if (!a) return;
+        send(a.dataset.ask);
+        a.blur();
+        if (chips.contains(a)) chips.scrollTo({ left: 0, behavior: 'smooth' });
       });
+      // phones: when the keyboard opens, fit the chat into the space above it
+      // so the title and messages dont get pushed off the top of the screen
+      const sh = root.closest('.sheet');
+      const vv = window.visualViewport;
+      if (vv && !matchMedia('(pointer:fine)').matches) {
+        const fit = () => {
+          if (!sh.contains(root) || sh.hidden) { vv.removeEventListener('resize', fit); vv.removeEventListener('scroll', fit); return; }
+          const kb = window.innerHeight - vv.height > 120;
+          sh.classList.toggle('kb', kb);
+          if (kb) {
+            sh.style.top = vv.offsetTop + 'px';
+            sh.style.height = sh.style.maxHeight = vv.height + 'px';
+          } else {
+            sh.style.top = sh.style.height = sh.style.maxHeight = '';
+          }
+          scroll();
+        };
+        vv.addEventListener('resize', fit);
+        vv.addEventListener('scroll', fit);
+        root.querySelector('input[name=q]').addEventListener('focus', () => setTimeout(fit, 350));
+      }
       // focus the box on pc only (phones would pop the keyboard over the chips)
       if (matchMedia('(pointer:fine)').matches) setTimeout(() => { const i = root.querySelector('input[name=q]'); if (i) i.focus(); }, 80);
     });

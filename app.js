@@ -91,6 +91,7 @@ const App = (() => {
   function openSheet(html, onMount) {
     lastFocus = document.activeElement;
     sheet.className = 'sheet';
+    sheet.removeAttribute('style');
     // fresh box every time so old tap handlers dont pile up
     sheet.innerHTML = '<div class="sheet-body"></div>';
     const body = sheet.firstChild;
@@ -129,6 +130,8 @@ const App = (() => {
     sheet.hidden = true;
     backdrop.hidden = true;
     sheet.innerHTML = '';
+    sheet.className = 'sheet';
+    sheet.removeAttribute('style');
     document.body.style.overflow = '';
     if (lastFocus && lastFocus.focus && document.contains(lastFocus)) lastFocus.focus();
   }
@@ -994,7 +997,7 @@ const App = (() => {
   }
 
   // whats new
-  const VERSION = '4.0';
+  const VERSION = '4.0.1';
   function openWhatsNew() {
     openSheet(`
       ${head('What\'s new in Buckly ' + VERSION)}
