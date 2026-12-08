@@ -355,6 +355,7 @@ const Ask = (() => {
       [['delete', 'remove', 'undo', 'edit', 'change'], 'Tap any transaction to edit or delete it. Deleting shows an Undo button for a few seconds.'],
       [['repeat', 'bill', 'subscription', 'paycheck'], 'More, then Repeats, then Add a repeat. It adds itself when it\'s due.'],
       [['wrapped'], 'Tap Buckly Wrapped on Home.'],
+      [['share buckly', 'share the app', 'invite', 'tell my friends', 'tell friends', 'share it'], 'More, then Share Buckly. You get a QR code card, a link to send, and a story image for Instagram or TikTok.'],
       [['receipt', 'photo', 'picture'], 'When you Spend or Pay Someone, tap Add receipt photo.'],
       [['export', 'spreadsheet', 'excel', 'csv'], 'More, then Export to spreadsheet.']
     ];

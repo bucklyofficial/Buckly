@@ -18,7 +18,7 @@
 
       // links that just had something extra on the end still go to the right place
       var keep = location.search + location.hash;
-      if (/[?&](r|f|new|page)=/.test(location.search) || /^#move=/.test(location.hash)) { location.replace(root + keep); return; }
+      if (/[?&](r|f|new|page|from)=/.test(location.search) || /^#move=/.test(location.hash)) { location.replace(root + keep); return; }
       var pages = { terms: 'terms', 'terms-of-use': 'terms', tos: 'terms', privacy: 'privacy', 'privacy-policy': 'privacy', licenses: 'licenses' };
       var clean = rest.replace(/\.html?$/, '').replace(/\/$/, '');
       if (pages[clean]) { location.replace(root + '?page=' + pages[clean]); return; }

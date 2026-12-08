@@ -702,7 +702,7 @@ const Landing = (() => {
 
       <section class="land-hero">
         <div class="land-copy">
-          <div class="lp-pill"><span>New</span>BuckMe is now Buckly</div>
+          ${Invite.inviter() ? `<div class="lp-pill lp-invite"><span>👋</span>${esc(Invite.inviter())} invited you to Buckly</div>` : '<div class="lp-pill"><span>New</span>BuckMe is now Buckly</div>'}
           <h1 class="land-h1">Spend smarter.<br><span>Save harder.</span></h1>
           <p class="land-p">Buckly is the free money app that makes saving feel like a game. Track every buck, grow your Family Savings, unlock new cards and teach your kids to save. No sign-up needed.</p>
           <div class="land-btns">

@@ -253,6 +253,8 @@ const Brain = (() => {
       ]), [], ['Another fact', 'Tell me a joke']) },
     { id: 'another', w: ['another one', 'another', 'one more', 'again', 'another joke', 'another fact', 'more jokes'],
       a: (t, ctx) => go(/tip/.test(t) || (ctx.lastId === 'tips' && !/joke|fact/.test(t)) ? 'tips' : /fact/.test(t) || (ctx.lastId === 'fact' && !/joke/.test(t)) ? 'fact' : 'joke') },
+    { id: 'invite', w: ['invite friends', 'invite my friends', 'share buckly', 'share the app', 'share this app', 'tell my friends', 'invite someone', 'refer a friend', 'referral'], q: 'How do I share Buckly?',
+      a: () => res('Love that 💜 Go to More, then Share Buckly. You get a QR code card your friends can scan, a link to send, and a story image for Instagram, TikTok or Snapchat.', [{ label: 'Share Buckly', action: 'invite' }]) },
     { id: 'bored', w: ['i am bored', 'bored', 'nothing to do'],
       a: () => res(pick('bored', ['Want a challenge? Try a no-spend day today and Buck Yourself what you would have spent 💪', 'Let\'s make it fun: ask me for a money fact or a joke!', 'Perfect time to set a savings goal. What are you saving for?']), [], ['Fun money fact', 'Tell me a joke', 'Money tips']) },
     { id: 'time', w: ['what time is it', 'the time', 'what is the time', 'what day is it', 'what is the date', 'todays date', 'what is today'],

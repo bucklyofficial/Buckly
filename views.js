@@ -489,8 +489,10 @@ const Views = {
           ${Profiles.avatarHTML(Profiles.current(), 'mid')}
           <div class="rt"><div class="t1">${esc(Profiles.current().name || s.name || 'You')}</div><div class="t2">${Profiles.current().username ? '@' + esc(Profiles.current().username) : ''}</div></div>
           <button class="btn btn-g mini" data-action="edit-profile">Edit</button>
+          <button class="btn btn-g mini" data-action="invite">Share</button>
         </div>
         <div class="list" style="margin-top:12px">
+          ${row({ icon: 'share', action: 'invite', t1: 'Share Buckly', t2: 'Invite friends with a link, QR code or story' })}
           ${row({ icon: 'owe', action: 'profiles', t1: 'Profiles', t2: 'For everyone sharing this device', rv: Profiles.all().length > 1 ? Profiles.all().length : '' })}
           ${s.kid ? '' : row({ icon: 'user', action: 'kids', t1: 'Your kids', t2: 'Send allowance, chores and money to your kids\' Buckly', rv: (s.parent && s.parent.kids.length) || '' })}
           ${s.kid ? row({ icon: 'shield', action: s.kid.mode === 'device' ? 'kid-parent' : s.kid.pk ? 'kid-paired' : 'kid-pair', t1: s.kid.mode === 'device' ? 'Parent controls' : s.kid.pk ? 'Paired with ' + esc(s.kid.parentName || 'parent') : 'Pair with a parent' }) : ''}

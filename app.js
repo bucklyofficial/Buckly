@@ -1005,14 +1005,15 @@ const App = (() => {
   }
 
   // whats new
-  const VERSION = '4.2.2';
+  const VERSION = '4.3';
   function openWhatsNew() {
     openSheet(`
       ${head('What\'s new in Buckly ' + VERSION)}
       <div class="rename-box"><b>BuckMe is now Buckly</b><span>Same app, new name. Your money, savings, profiles and settings are all still here. Nothing to do.</span></div>
-      <p class="hint" style="margin:0 0 14px;text-align:left">New in 4.2: Backup &amp; move. Plus everything from before:</p>
+      <p class="hint" style="margin:0 0 14px;text-align:left">New in 4.3: Share Buckly. Plus everything from before:</p>
       <div class="list sheet-list">
         ${[
+          ['share', 'Share Buckly', 'Invite friends with a QR code card, a link or a story image. More, then Share Buckly.'],
           ['save', 'Backup & move', 'Password-locked backups, a reminder when it\'s been a while, and move links with a QR code to go from phone to PC or a new phone. More, then Backup & move.'],
           ['chat', 'Smarter Ask Buckly', 'Chat about anything money: savings plans ("how long to save $300 at $20 a week"), quick math, tips, money lessons, jokes and follow ups like "what about last month?"'],
           ['star', 'Kid mode', 'Kids learn to earn and save. Parents give allowance, set chores and add a savings match. Kids can\'t add money themselves.'],
@@ -1333,6 +1334,7 @@ const App = (() => {
       case 'install': install(); break;
       case 'export': case 'backup': Move.open(); break;
       case 'backup-now': Move.backupNow(); break;
+      case 'invite': Invite.open(); break;
       case 'backup-later': Backup.snooze(); render(); notify('OK, I\'ll remind you next week'); break;
       case 'import': if (Family.isKid()) { Family.parentGate(() => Move.restoreMenu()); break; } Move.restoreMenu(); break;
       case 'reset': if (Family.isKid()) { Family.parentGate(() => { openReset(); }); break; } openReset(); break;

@@ -6,7 +6,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
   <title>Buckly</title>
   <meta name="description" content="Buckly is the free, private money app. Track spending, save with Family Savings, unlock cards, teach kids to save. No sign-up, works offline.">
-  <meta name="theme-color" content="#0e0b14">
+  <meta name="theme-color" content="#8b3dff">
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="icon" type="image/png" href="icon-192.png">
   <link rel="apple-touch-icon" href="apple-touch-icon.png">
@@ -15,11 +15,24 @@
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <meta name="apple-mobile-web-app-title" content="Buckly">
   <link rel="preload" href="inter-800.woff2" as="font" type="font/woff2" crossorigin>
+  <!-- link previews (X, Discord, iMessage, WhatsApp...). these need the full address, so change it here if the site moves -->
+  <link rel="canonical" href="https://bucklyofficial.github.io/Buckly/">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="Buckly">
+  <meta property="og:url" content="https://bucklyofficial.github.io/Buckly/">
   <meta property="og:title" content="Buckly: Spend smarter. Save harder.">
-  <meta property="og:description" content="The free, private money app for iPhone, Android and PC. No sign-up, no ads.">
-  <meta property="og:image" content="icon-512.png">
-  <meta name="twitter:card" content="summary">
+  <meta property="og:description" content="The free, private money app for iPhone, Android and PC. Track spending, save with goals, teach kids to save. No sign-up, no ads.">
+  <meta property="og:image" content="https://bucklyofficial.github.io/Buckly/og-image.jpg?v=1">
+  <meta property="og:image:type" content="image/jpeg">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="Buckly. Spend smarter. Save harder. The free, private money app.">
+  <meta name="twitter:card" content="summary_large_image">
   <meta name="twitter:site" content="@BucklyOfficial">
+  <meta name="twitter:title" content="Buckly: Spend smarter. Save harder.">
+  <meta name="twitter:description" content="The free, private money app for iPhone, Android and PC. No sign-up, no ads.">
+  <meta name="twitter:image" content="https://bucklyofficial.github.io/Buckly/og-image.jpg?v=1">
+  <meta name="twitter:image:alt" content="Buckly. Spend smarter. Save harder. The free, private money app.">
   <!-- crash screen: lives right here so it still works even if the rest of the app can't load -->
   <style>
     .crash { position: fixed; inset: 0; z-index: 2147483000; display: grid; place-items: center; overflow-y: auto; padding: calc(env(safe-area-inset-top, 0px) + 24px) 22px calc(env(safe-area-inset-bottom, 0px) + 24px);
@@ -229,6 +242,7 @@
   <script src="qrcode.js"></script>
   <script src="backup.js"></script>
   <script src="move.js"></script>
+  <script src="invite.js"></script>
   <script src="onboard.js"></script>
   <script src="views.js"></script>
   <script src="app.js"></script>
