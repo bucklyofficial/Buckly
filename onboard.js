@@ -54,6 +54,8 @@ const Flow = (() => {
   }
 
   function done() {
+    // everyone has to agree to the terms + privacy policy (asks again if they change)
+    if (!Legal.agreed()) { Legal.ask(done); return; }
     unhide();
     ready();
     ready = () => {};
@@ -307,7 +309,8 @@ const Setup = (() => {
           <span class="b-logo huge">b</span>
           <div class="ob-title">Welcome to BuckMe</div>
           <div class="ob-sub">Let's set up your account. It takes a minute, and everything stays on this ${Flow.isMobile ? 'phone' : 'device'}. No email, no sign up.</div>
-          <button class="btn btn-p btn-w ob-next" data-ob="next">Get started</button>
+          ${Legal.checkboxHTML()}
+          <button class="btn btn-p btn-w ob-next" data-ob="next" id="obStart" ${draft.agree ? '' : 'disabled'}>Get started</button>
           ${Profiles.all().length > 1 ? '<button class="pin-forgot" data-ob="profiles">Switch profile</button>' : ''}
         </div>`;
         break;
@@ -461,6 +464,11 @@ const Setup = (() => {
       }
     };
     el.oninput = e => { if (e.target.name === 'kidStart') draft.kidStart = e.target.value; };
+    const box = el.querySelector('#agreeBox');
+    if (box) {
+      box.checked = !!draft.agree;
+      box.addEventListener('change', () => { draft.agree = box.checked; el.querySelector('#obStart').disabled = !box.checked; });
+    }
 
     const st = at();
     if (st === 'profile') {
@@ -535,6 +543,7 @@ const Setup = (() => {
     const name = draft.name.trim().slice(0, 24);
     const kid = draft.kind === 'kid';
     Profiles.update({ name, username: draft.username, avatar: draft.avatar, setup: true, kind: kid ? 'kid' : 'adult' });
+    Legal.markAgreed();
     const s = Store.state;
     s.name = name;
     const mk = (type, cat, amount, note) => s.tx.push({ id: uid(), created: Date.now(), type, cat, amount, note, to: '', date: todayISO(), owed: false, repaid: false, rep: '', of: '', pot: '', receipt: false });
@@ -813,11 +822,12 @@ const Landing = (() => {
           <div><div class="brand"><span class="b-logo">b</span><span class="brand-name">BuckMe</span></div><p>Spend smarter. Save harder.</p></div>
           <div class="lp-foot-cols">
             <div><b>Product</b><a data-go="features">Features</a><a data-go="families">Families</a><a data-go="privacy">Privacy</a><a data-go="faq">FAQ</a></div>
+            <div><b>Legal</b><a data-legal="terms">Terms of Use</a><a data-legal="privacy">Privacy Policy</a><a data-legal="licenses">Licenses</a></div>
             <div><b>Follow</b><a href="https://x.com/BuckMeOfficial" target="_blank" rel="noopener">X · @BuckMeOfficial</a></div>
           </div>
         </div>
         <div class="lp-foot-bot">
-          <span>© 2026 BuckMe. All rights reserved.</span>
+          <span>© 2026 BuckMe. All rights reserved. · <a data-legal="terms">Terms</a> · <a data-legal="privacy">Privacy</a></span>
           <span>BuckMe is a money tracking app, not a bank. It doesn't hold or move real money.</span>
         </div>
       </footer>`;

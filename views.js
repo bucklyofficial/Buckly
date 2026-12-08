@@ -537,6 +537,13 @@ const Views = {
           ${s.kid ? '' : row({ icon: 'trash', action: 'reset', t1: 'Delete account', t2: 'Deletes your account and everything in it', cls: 'danger' })}
         </div>
 
+        <div class="section-title"><h2>Legal</h2></div>
+        <div class="list">
+          <button class="row" data-legal="terms"><span class="ri">${ic('sheet')}</span><div class="rt"><div class="t1">Terms of Use</div></div>${CHEV}</button>
+          <button class="row" data-legal="privacy"><span class="ri">${ic('shield')}</span><div class="rt"><div class="t1">Privacy Policy</div><div class="t2">Short version: we don't collect your info</div></div>${CHEV}</button>
+          <button class="row" data-legal="licenses"><span class="ri">${ic('star')}</span><div class="rt"><div class="t1">Licenses</div></div>${CHEV}</button>
+        </div>
+
         <p class="about">
           <b>BuckMe</b> · Spend smarter. Save harder.<br>
           BuckMe is a money tracking app, not a bank. It doesn't hold or move real money.<br>

@@ -1,12 +1,14 @@
 // BuckMe - © 2026 BuckMe. All rights reserved.
 // offline stuff
 // CHANGE VERSION EVERY UPDATE or phones keep the old one
-const VERSION = 'buckme-v18';
+const VERSION = 'buckme-v19';
 const SHELL = [
   './',
   './index.html',
   './styles.css',
   './profiles.js',
+  './legal.js',
+  './fonts-license.txt',
   './store.js',
   './lock.js',
   './extras.js',

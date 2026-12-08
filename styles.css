@@ -813,6 +813,41 @@ html.handoff-on .top, html.handoff-on .main, html.handoff-on .notif { visibility
   .lp-foot-bot { flex-direction: row; justify-content: space-between; }
 }
 
+
+/* ---------- terms / privacy pages ---------- */
+.legal { position: fixed; inset: 0; z-index: 120; background: var(--bg); overflow-y: auto; -webkit-user-select: text; user-select: text; }
+.lg-bar { position: sticky; top: 0; display: flex; align-items: center; gap: 10px; padding: calc(var(--st) + 12px) 18px 12px; background: var(--bar-bg); backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px); border-bottom: 1px solid var(--line); font-size: 17px; }
+.lg-bar .b-logo { width: 28px; height: 28px; font-size: 19px; border-radius: 8px; }
+.lg-back { width: 38px; height: 38px; border-radius: 50%; border: 0; background: var(--panel); font-size: 26px; line-height: 1; padding-bottom: 3px; margin-right: 4px; }
+.lg-in { max-width: 720px; margin: 0 auto; padding: 28px 22px calc(var(--sb) + 40px); line-height: 1.65; font-size: 16px; }
+.lg-in h1 { font-size: 36px; font-weight: 900; letter-spacing: -.03em; }
+.lg-date { color: var(--muted); font-size: 14px; margin: 6px 0 22px; }
+.lg-in h3 { font-size: 19px; font-weight: 800; margin: 28px 0 8px; letter-spacing: -.01em; }
+.lg-in p { margin: 0 0 12px; color: var(--text); }
+.lg-in ul { margin: 0 0 12px; padding-left: 22px; }
+.lg-in li { margin-bottom: 6px; }
+.lg-in a { color: var(--purple); font-weight: 600; cursor: pointer; text-decoration: underline; text-underline-offset: 2px; }
+.lg-sum { background: var(--panel); border: 1px solid var(--line); border-left: 4px solid var(--purple); border-radius: 14px; padding: 16px 18px; margin-bottom: 8px; }
+.lg-tabs { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 34px; padding-top: 20px; border-top: 1px solid var(--line); }
+.lg-tabs a { text-decoration: none; background: var(--panel); padding: 9px 14px; border-radius: 10px; color: var(--text); font-size: 14px; }
+.lg-foot { color: var(--muted); font-size: 13px; margin-top: 22px; }
+
+/* i agree */
+.agree-check { display: flex; gap: 12px; align-items: flex-start; text-align: left; background: var(--panel); border: 1px solid var(--line); border-radius: 14px; padding: 14px; margin: 0 0 12px; cursor: pointer; font-size: 14px; line-height: 1.5; color: var(--muted); }
+.agree-check input { position: absolute; opacity: 0; pointer-events: none; }
+.ac-box { width: 24px; height: 24px; flex: none; border-radius: 7px; border: 2px solid var(--muted); display: grid; place-items: center; margin-top: 1px; }
+.ac-box svg { width: 15px; height: 15px; fill: none; stroke: #fff; stroke-width: 3.2; stroke-linecap: round; stroke-linejoin: round; opacity: 0; }
+.agree-check input:checked + .ac-box { background: var(--purple); border-color: var(--purple); }
+.agree-check input:checked + .ac-box svg { opacity: 1; }
+.agree-check input:focus-visible + .ac-box { outline: 2px solid var(--purple); outline-offset: 2px; }
+.agree-check a, .lp-foot-bot a { color: var(--text); font-weight: 700; text-decoration: underline; cursor: pointer; }
+.ob-next:disabled { opacity: .4; }
+.agree { z-index: 115; }
+.agree-in { max-width: 380px; }
+.agree-links { display: grid; gap: 8px; margin: 22px 0 4px; }
+.kid-note { font-size: 13px !important; }
+.agree-go { margin-top: 14px; font-size: 17px; padding: 15px; }
+
 /* notification (like the phone ones in game) */
 .notif {
   position: fixed; z-index: 60; left: 50%; top: calc(var(--st) + 10px); transform: translateX(-50%);

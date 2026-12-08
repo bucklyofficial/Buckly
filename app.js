@@ -994,7 +994,7 @@ const App = (() => {
   }
 
   // whats new
-  const VERSION = '3.2';
+  const VERSION = '3.3';
   function openWhatsNew() {
     openSheet(`
       ${head('What\'s new in BuckMe ' + VERSION)}
@@ -1450,6 +1450,7 @@ const App = (() => {
     };
 
     Lock.init();
+    Legal.fromURL();
     Flow.begin({ code: code || fcode, fam: !code && !!fcode, ready });
 
     // phone home screen app gets a paste button at the top
