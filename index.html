@@ -222,8 +222,17 @@
       </nav>
       <button class="bell" id="bell" data-action="inbox" aria-label="Notifications">
         <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M6 16.5V11a6 6 0 0 1 12 0v5.5l1.5 2h-15z"/><path d="M10 20.5a2.2 2.2 0 0 0 4 0"/></svg>
+        <span class="bell-l">Notifications</span>
         <span class="bell-n" aria-hidden="true" hidden>0</span>
       </button>
+      <!-- pc sidebar only -->
+      <div class="side-extra">
+        <button class="side-ask" data-action="ask">
+          <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4.5 6.5a2 2 0 0 1 2-2h11a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H11l-4.5 3.5v-3.5a2 2 0 0 1-2-2z"/><path d="M8.5 9.5h7M8.5 12.5h4"/></svg>
+          <span><b>Ask Buckly</b>Your money helper</span>
+        </button>
+        <button class="side-me" id="sideMe" data-action="edit-profile" aria-label="Your profile"></button>
+      </div>
     </div>
   </header>
 

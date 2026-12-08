@@ -1,7 +1,7 @@
 // Buckly - © 2026 Buckly. All rights reserved.
 // offline stuff
 // CHANGE VERSION EVERY UPDATE or phones keep the old one
-const VERSION = 'buckly-v31';
+const VERSION = 'buckly-v34';
 const SHELL = [
   './',
   './index.html',

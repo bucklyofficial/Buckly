@@ -56,9 +56,10 @@ const App = (() => {
       a.classList.toggle('active', on);
       if (on) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current');
     });
-    view.innerHTML = Views[tab]();
-    // every screen gets a heading for screen readers
-    if (!view.querySelector('h1')) view.insertAdjacentHTML('afterbegin', `<h1 class="sr-only">${{ home: 'Home', activity: 'Activity', savings: 'Savings', more: 'More' }[tab] || 'Buckly'}</h1>`);
+    view.innerHTML = Views[tab]() + Views.footer(tab);
+    // every screen gets a heading. on pc home + savings show it as a big greeting at the top
+    if (!view.querySelector('h1')) view.insertAdjacentHTML('afterbegin', pageHead());
+    sideMe();
     a11y(view);
     if (tab === 'activity') {
       listActivity();
@@ -113,6 +114,27 @@ const App = (() => {
       if (m.type === 'childList' && m.target !== document.body) { const o = m.target.closest && m.target.closest('.' + OVER.join(',.')); if (o) label(o); }
     }
   }).observe(document.body, { childList: true, subtree: true });
+
+  function pageHead() {
+    const s = Store.state;
+    const first = esc(String(Profiles.current().name || s.name || '').trim().split(' ')[0]);
+    const date = new Date().toLocaleDateString(undefined, { weekday: 'long', month: 'long', day: 'numeric' });
+    if (tab === 'home') {
+      const h = new Date().getHours();
+      const hi = h < 5 ? 'Hey night owl' : h < 12 ? 'Good morning' : h < 18 ? 'Good afternoon' : 'Good evening';
+      return `<div class="page-head"><div><h1>${hi}${first ? ', ' + first : ''} 👋</h1><span class="ph-sub">${date}</span></div></div>`;
+    }
+    const t = { savings: 'Savings', activity: 'Activity', more: 'More' }[tab] || 'Buckly';
+    return `<div class="page-head"><div><h1>${t}</h1><span class="ph-sub">${tab === 'savings' ? 'Family Savings, pots and perks' : date}</span></div></div>`;
+  }
+
+  // the profile chip at the bottom of the pc sidebar
+  function sideMe() {
+    const el = document.getElementById('sideMe');
+    if (!el) return;
+    const p = Profiles.current();
+    el.innerHTML = `${Profiles.avatarHTML(p.name ? p : { ...p, name: Store.state.name || 'You' }, 'side-av')}<span class="sm-t"><b>${esc(p.name || Store.state.name || 'You')}</b><span>${p.username ? '@' + esc(p.username) : 'Edit profile'}</span></span>${CHEV}`;
+  }
 
   // on/off switches say if they're on, decorative pictures stay quiet
   function a11y(root) {
@@ -1091,13 +1113,14 @@ const App = (() => {
   }
 
   // whats new
-  const VERSION = '4.5.1';
+  const VERSION = '4.6.2';
   function openWhatsNew() {
     openSheet(`
       ${head('What\'s new in Buckly ' + VERSION)}
-      <p class="hint" style="margin:0 0 14px;text-align:left">New in 4.5: notification center. Plus everything from before:</p>
+      <p class="hint" style="margin:0 0 14px;text-align:left">New in 4.6: a new look on PC and a new footer. Plus everything from before:</p>
       <div class="list sheet-list">
         ${[
+          ['phone', 'New look on PC', 'A sidebar with everything one click away, a greeting at the top, Ask Buckly and your profile always in reach, and a new footer.'],
           ['bell', 'Notifications', 'Tap the bell in the top corner to see goals, money alerts, budget warnings and reminders. Read all or clear all any time.'],
           ['eye', 'Text size & motion', 'Make text bigger or smaller (or match your iPhone), and turn off animations. More, then Text size & motion. Works with screen readers and keyboards too.'],
           ['share', 'Share Buckly', 'Invite friends with a QR code card, a link or a story image. More, then Share Buckly.'],

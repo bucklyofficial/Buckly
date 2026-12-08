@@ -54,7 +54,7 @@ const Invite = (() => {
     const L = LOOKS[look];
     const n = first(), u = me().username;
     return `
-      <div class="iv-card ${L.dark ? 'dark-ink' : ''}" style="--g1:${L.g[0]};--g2:${L.g[1]}" data-iv="look" role="button" tabindex="0" aria-label="Change card colour">
+      <div class="iv-card ${L.dark ? 'dark-ink' : ''}" style="--g1:${L.g[0]};--g2:${L.g[1]}" data-iv="look" role="button" tabindex="0"><span class="sr-only">Change the card colour. </span>
         <div class="iv-top"><span class="iv-logo" style="color:${L.ink}">b</span><span>Buckly</span></div>
         <div class="iv-white">
           ${qr(link(), L.ink)}

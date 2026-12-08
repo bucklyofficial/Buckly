@@ -556,12 +556,38 @@ const Views = {
           <button class="row" data-legal="licenses"><span class="ri">${ic('star')}</span><div class="rt"><div class="t1">Licenses</div></div>${CHEV}</button>
         </div>
 
-        <p class="about">
-          <b>Buckly</b> · Spend smarter. Save harder.<br>
-          Buckly is a money tracking app, not a bank. It doesn't hold or move real money.<br>
-          <a href="https://x.com/BucklyOfficial" target="_blank" rel="noopener">@BucklyOfficial on X</a><br>
-          © 2026 Buckly. All rights reserved.
-        </p>
       </div>`;
+  },
+
+  // the footer at the bottom of More (and every page on pc)
+  footer(tab) {
+    return `
+      <div class="foot-gap ${tab === 'more' ? '' : 'pc-only'}" aria-hidden="true"></div>
+      <footer class="app-foot tab-${tab} ${tab === 'more' ? '' : 'pc-only'}">
+        <div class="af-top">
+          <div class="af-brand">
+            <span class="b-logo" aria-hidden="true">b</span>
+            <div><b>Buckly</b><span>Spend smarter. Save harder.</span></div>
+          </div>
+          <a class="af-x" href="https://x.com/BucklyOfficial" target="_blank" rel="noopener" aria-label="Buckly on X, @BucklyOfficial">
+            <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M5 4.5h3.6l10.9 15H15.9zM19 4.5l-5.6 6.4M5 19.5l5.6-6.4"/></svg>@BucklyOfficial
+          </a>
+        </div>
+        <nav class="af-links" aria-label="Footer">
+          <button data-action="whats-new">What's new</button>
+          <button data-action="invite">Share Buckly</button>
+          <button data-legal="terms">Terms</button>
+          <button data-legal="privacy">Privacy</button>
+          <button data-legal="licenses">Licenses</button>
+        </nav>
+        <div class="af-bottom">
+          <span class="af-trust">
+            <span>${ic('shield')}Private: your data stays on this device</span>
+            <span>${ic('check')}Free, no ads</span>
+          </span>
+          <span class="af-ver">Version ${App.VERSION}</span>
+        </div>
+        <p class="af-note">Buckly is a money tracking app, not a bank. It doesn't hold or move real money. © 2026 Buckly. All rights reserved.</p>
+      </footer>`;
   }
 };
