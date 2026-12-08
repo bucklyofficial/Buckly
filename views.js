@@ -37,8 +37,8 @@ const ICON = {
   cal: '<rect x="4" y="5.5" width="16" height="14.5" rx="2"/><path d="M4 10h16M8.5 3.5v4M15.5 3.5v4"/>',
   trash: '<path d="M5 7h14M10 7V5h4v2M7 7l1 13h8l1-13"/>'
 };
-const ic = n => `<svg viewBox="0 0 24 24">${ICON[n]}</svg>`;
-const CHEV = '<svg class="chev" viewBox="0 0 24 24"><path d="m9 6 6 6-6 6"/></svg>';
+const ic = n => `<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">${ICON[n]}</svg>`;
+const CHEV = '<svg class="chev" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="m9 6 6 6-6 6"/></svg>';
 const CHECK = '<svg viewBox="0 0 24 24"><path d="m5 12 5 5 9-10"/></svg>';
 
 function esc(s) {
@@ -73,10 +73,10 @@ function cardHTML(type, opts = {}) {
   const c = CARDS[type] || CARDS.standard;
   return `
     <div class="card ${type}">
-      <div class="card-top"><span class="b-logo">b</span><span class="card-tier">${type === 'standard' && s.kid ? 'Buckly Junior' : c.tier}</span></div>
+      <div class="card-top"><span class="b-logo" aria-hidden="true">b</span><span class="card-tier">${type === 'standard' && s.kid ? 'Buckly Junior' : c.tier}</span></div>
       ${opts.mini ? '' : `<div class="card-bal">
         <div class="label">Checking Account <button class="eye" data-action="toggle-bal" aria-label="${s.hideBal ? 'Show' : 'Hide'} balance">${ic(s.hideBal ? 'eyeoff' : 'eye')}</button></div>
-        <div class="num">${s.hideBal ? Store.state.currency + '••••' : money(Store.checking())}</div></div>`}
+        <div class="num">${s.hideBal ? '<span aria-label="Balance hidden">' + Store.state.currency + '••••</span>' : money(Store.checking())}</div></div>`}
       <div class="card-bot"><span>${opts.mini ? '' : esc(s.name ? s.name.toUpperCase() : 'BUCKLY MEMBER')}</span><span>•••• ${s.last4}</span></div>
     </div>`;
 }
@@ -236,7 +236,7 @@ const Views = {
     const hidden = s.hideBal;
     return `
       <div class="section-title"><h2>Checking</h2><span class="label">Last 30 days</span></div>
-      <div class="box chart">
+      <div class="box chart" role="img" aria-label="${hidden ? 'Balance chart, balance hidden' : 'Balance over the last 30 days, from ' + moneyText(vals[0]) + ' to ' + moneyText(vals[vals.length - 1])}">
         <div class="chart-top">
           <div><div class="label">Balance</div><div class="num big-n">${hidden ? esc(s.currency) + '••••' : money(vals[vals.length - 1])}</div></div>
           <div class="chg ${change >= 0 ? 'pos' : 'neg'}">${hidden ? '' : money(change, true)}</div>
@@ -517,7 +517,8 @@ const Views = {
         <div class="section-title"><h2>Look</h2></div>
         <div class="list">
           ${row({ icon: 'moon', action: 'set-theme', t1: 'Theme', rv: { dark: 'Dark', light: 'Light', auto: 'Match device' }[s.theme] })}
-          ${row({ icon: 'palette', action: 'set-accent', t1: 'App colour', rv: `<span class="swatch" style="background:${ACCENTS[s.accent][0]}"></span>` })}
+          ${row({ icon: 'palette', action: 'set-accent', t1: 'App colour', rv: `<span class="swatch" style="background:${ACCENTS[s.accent][0]}" aria-hidden="true"></span>` })}
+          ${row({ icon: 'eye', action: 'set-textsize', t1: 'Text size & motion', rv: { auto: 'Match phone', s: 'Small', m: 'Default', l: 'Large', xl: 'Extra large' }[s.textSize || 'auto'] })}
         </div>
 
         <div class="section-title"><h2>Security</h2></div>

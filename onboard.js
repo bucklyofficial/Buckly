@@ -320,7 +320,7 @@ const Setup = (() => {
     switch (at()) {
       case 'welcome':
         html = `<div class="ob-hero">
-          <span class="b-logo huge">b</span>
+          <span class="b-logo huge" aria-hidden="true">b</span>
           <div class="ob-title">Welcome to Buckly</div>
           <div class="ob-sub">Let's set up your account. It takes a minute, and everything stays on this ${Flow.isMobile ? 'phone' : 'device'}. No email, no sign up.</div>
           ${Legal.checkboxHTML()}
@@ -601,13 +601,13 @@ const Setup = (() => {
 
 // ---------- landing page ----------
 const Landing = (() => {
-  const C = cls => `<div class="card ${cls}"><div class="card-top"><span class="b-logo">b</span><span class="card-tier">${CARDS[cls === 'standard' ? 'standard' : cls].tier}</span></div><div class="card-bot"><span></span><span>•••• 4471</span></div></div>`;
+  const C = cls => `<div class="card ${cls}"><div class="card-top"><span class="b-logo" aria-hidden="true">b</span><span class="card-tier">${CARDS[cls === 'standard' ? 'standard' : cls].tier}</span></div><div class="card-bot"><span></span><span>•••• 4471</span></div></div>`;
 
   function phoneMock() {
     return `<div class="mock">
       <div class="mock-in">
-        <div class="mock-top"><span class="b-logo">b</span><b>Buckly</b></div>
-        <div class="card"><div class="card-top"><span class="b-logo">b</span><span class="card-tier">Standard Checking</span></div>
+        <div class="mock-top"><span class="b-logo" aria-hidden="true">b</span><b>Buckly</b></div>
+        <div class="card"><div class="card-top"><span class="b-logo" aria-hidden="true">b</span><span class="card-tier">Standard Checking</span></div>
           <div class="card-bal"><div class="label">Checking Account</div><div class="num">$2,450.00</div></div>
           <div class="card-bot"><span>ALEX</span><span>•••• 4471</span></div></div>
         <div class="mock-acts"><i>Add Cash</i><i>Spend</i><i>Pay</i><i class="on">Buck Yourself</i></div>
@@ -695,11 +695,12 @@ const Landing = (() => {
     el.className = 'landing';
     el.innerHTML = `
       <header class="land-nav">
-        <div class="brand"><span class="b-logo">b</span><span class="brand-name">Buckly</span></div>
+        <div class="brand"><span class="b-logo" aria-hidden="true">b</span><span class="brand-name">Buckly</span></div>
         <nav class="lp-links"><a data-go="features">Features</a><a data-go="families">Families</a><a data-go="privacy">Privacy</a><a data-go="faq">FAQ</a></nav>
         <button class="btn btn-p land-cta" data-land="${ctaAct}">${needInstall() ? 'Get the app' : 'Create account'}</button>
       </header>
 
+      <main id="lpMain">
       <section class="land-hero">
         <div class="land-copy">
           ${Invite.inviter() ? `<div class="lp-pill lp-invite"><span>👋</span>${esc(Invite.inviter())} invited you to Buckly</div>` : '<div class="lp-pill"><span>New</span>BuckMe is now Buckly</div>'}
@@ -740,9 +741,9 @@ const Landing = (() => {
         </div>
         <div class="lp-vis"><div class="lp-chat">
           <div class="m me">how much i spend on food this month</div>
-          <div class="m bot"><span class="b-logo">b</span><p>You spent <b>$142.50</b> on Food this month, 31% of your spending.</p></div>
+          <div class="m bot"><span class="b-logo" aria-hidden="true">b</span><p>You spent <b>$142.50</b> on Food this month, 31% of your spending.</p></div>
           <div class="m me">will i be broke before payday</div>
-          <div class="m bot"><span class="b-logo">b</span><p>Nope, you're good 👍 The lowest you'll get is <b>$320.52</b> on Friday.</p></div>
+          <div class="m bot"><span class="b-logo" aria-hidden="true">b</span><p>Nope, you're good 👍 The lowest you'll get is <b>$320.52</b> on Friday.</p></div>
         </div></div>
       </section>
 
@@ -835,9 +836,10 @@ const Landing = (() => {
         <button class="btn btn-p" data-land="${ctaAct}">${ctaTxt}</button>
       </section>
 
+      </main>
       <footer class="lp-foot">
         <div class="lp-foot-top">
-          <div><div class="brand"><span class="b-logo">b</span><span class="brand-name">Buckly</span></div><p>Spend smarter. Save harder.</p></div>
+          <div><div class="brand"><span class="b-logo" aria-hidden="true">b</span><span class="brand-name">Buckly</span></div><p>Spend smarter. Save harder.</p></div>
           <div class="lp-foot-cols">
             <div><b>Product</b><a data-go="features">Features</a><a data-go="families">Families</a><a data-go="privacy">Privacy</a><a data-go="faq">FAQ</a></div>
             <div><b>Legal</b><a data-legal="terms">Terms of Use</a><a data-legal="privacy">Privacy Policy</a><a data-legal="licenses">Licenses</a></div>

@@ -248,7 +248,7 @@ const Move = (() => {
   function openInApp(text) {
     const url = stash() || location.href;
     screen(`
-      <span class="b-logo huge">b</span>
+      <span class="b-logo huge" aria-hidden="true">b</span>
       <h2>Move your Buckly here</h2>
       <p>To put it in the Buckly app on this phone:</p>
       <ol class="mv-ol">

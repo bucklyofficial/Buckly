@@ -166,7 +166,7 @@ const Legal = (() => {
     open.setAttribute('role', 'dialog');
     open.setAttribute('aria-label', p.title);
     open.innerHTML = `
-      <div class="lg-bar"><button class="lg-back" aria-label="Close">‹</button><span class="b-logo">b</span><b>Buckly</b></div>
+      <div class="lg-bar"><button class="lg-back" aria-label="Close">‹</button><span class="b-logo" aria-hidden="true">b</span><b>Buckly</b></div>
       <article class="lg-in">
         <h1>${p.title}</h1>
         <div class="lg-date">${page === 'licenses' ? '' : 'Effective ' + EFFECTIVE}</div>
@@ -204,7 +204,7 @@ const Legal = (() => {
     el.className = 'lock-screen agree';
     el.innerHTML = `
       <div class="lock-in agree-in">
-        <span class="b-logo big">b</span>
+        <span class="b-logo big" aria-hidden="true">b</span>
         <div class="pin-title">${changed ? 'We updated our terms' : 'Terms & Privacy'}</div>
         <p class="forgot-txt">${changed ? 'Please take a look at what changed.' : 'Buckly now has Terms of Use and a Privacy Policy.'} The short version: Buckly doesn't collect your info, everything stays on your device, and Buckly tracks money but isn't a bank.</p>
         <div class="agree-links">

@@ -592,7 +592,7 @@ const Family = (() => {
     Store.set('parent', P());
     App.openSheet(`
       <div class="grab"></div><div class="sh"><h2>Send to ${esc(k.name)}</h2><button class="x" data-action="close" aria-label="Close">✕</button></div>
-      <div class="req-card"><span class="b-logo">b</span><div><div class="t2">${KIND[kind]} for ${esc(k.name)}</div><div class="num big-n">${money(a)}</div><div class="t2">${esc(note || '')}</div></div></div>
+      <div class="req-card"><span class="b-logo" aria-hidden="true">b</span><div><div class="t2">${KIND[kind]} for ${esc(k.name)}</div><div class="num big-n">${money(a)}</div><div class="t2">${esc(note || '')}</div></div></div>
       <p class="hint" style="text-align:left;margin:0 0 14px">This link is locked to you. ${esc(k.name)}'s Buckly will only accept it once.</p>
       <button class="btn btn-p btn-w" id="sh">${ic('share')}Send link to ${esc(k.name)}</button>
       <button class="btn btn-g btn-w" id="cp">Copy link</button>`, root => {

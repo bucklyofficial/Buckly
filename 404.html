@@ -43,6 +43,7 @@
       r.style.setProperty('--acc', A[accent][0]);
       r.style.setProperty('--acc-2', A[accent][1]);
       r.style.setProperty('--acc-hi', A[accent][2]);
+      r.style.setProperty('--acc-text', light ? A[accent][1] : A[accent][2]);
     })();
   </script>
   <link rel="icon" type="image/png" href="icon-192.png">
@@ -67,7 +68,7 @@
     .logo { width: 34px; height: 34px; border-radius: 10px; display: grid; place-items: center; background: linear-gradient(155deg, var(--acc-hi), var(--acc-2)); color: #fff; font-weight: 900; font-size: 24px; padding-bottom: 3px; }
     .nav-btn { text-decoration: none; font-weight: 700; font-size: 14px; padding: 10px 16px; border-radius: 12px; background: var(--acc); color: #fff; }
     main { position: relative; z-index: 1; flex: 1; display: grid; grid-template-columns: 1fr 1fr; align-items: center; gap: 40px; max-width: 1080px; width: 100%; margin: 0 auto; padding: 40px 24px; }
-    .code { display: inline-flex; align-items: center; gap: 8px; font-weight: 700; font-size: 13px; color: var(--acc-hi); background: color-mix(in srgb, var(--acc) 14%, transparent); border: 1px solid color-mix(in srgb, var(--acc) 30%, transparent); padding: 6px 12px; border-radius: 999px; }
+    .code { display: inline-flex; align-items: center; gap: 8px; font-weight: 700; font-size: 13px; color: var(--acc-text, var(--acc-hi)); background: color-mix(in srgb, var(--acc) 14%, transparent); border: 1px solid color-mix(in srgb, var(--acc) 30%, transparent); padding: 6px 12px; border-radius: 999px; }
     h1 { font-size: clamp(40px, 6.4vw, 68px); line-height: 1.02; letter-spacing: -.045em; font-weight: 900; margin: 18px 0 16px; }
     h1 span { background: linear-gradient(90deg, #ff4f9a, #ff8c42 45%, var(--acc-hi)); -webkit-background-clip: text; background-clip: text; color: transparent; }
     p.sub { color: var(--muted); font-size: 18px; line-height: 1.55; margin: 0 0 28px; max-width: 440px; }
@@ -114,11 +115,11 @@
 <body>
   <div class="glow"></div>
   <nav>
-    <a class="brand" href="./"><span class="logo">b</span>Buckly</a>
+    <a class="brand" href="./"><span class="logo" aria-hidden="true">b</span>Buckly</a>
     <a class="nav-btn" href="./">Open Buckly</a>
   </nav>
 
-  <main>
+  <main id="main">
     <section>
       <span class="code">Error 404 · Page not found</span>
       <h1>This page went missing. <span>Your money didn't.</span></h1>

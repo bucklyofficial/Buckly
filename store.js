@@ -46,20 +46,64 @@ const ACCENTS = {
   green: ['#22c55e', '#15963f', '#55db86']
 };
 
+// colour contrast helpers (so text is readable for everyone)
+const Contrast = (() => {
+  const rgb = h => { const n = parseInt(h.slice(1), 16); return [n >> 16, (n >> 8) & 255, n & 255]; };
+  const hex = c => '#' + c.map(v => Math.round(Math.max(0, Math.min(255, v))).toString(16).padStart(2, '0')).join('');
+  const lum = h => { const [r, g, b] = rgb(h).map(v => { v /= 255; return v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4); }); return 0.2126 * r + 0.7152 * g + 0.0722 * b; };
+  const ratio = (a, b) => { const x = lum(a), y = lum(b); return (Math.max(x, y) + 0.05) / (Math.min(x, y) + 0.05); };
+  // nudge a colour darker (dir -1) or lighter (dir 1) until it reads well against bg
+  function fit(col, bg, min, dir) {
+    let c = col;
+    for (let i = 0; i < 40 && ratio(c, bg) < min; i++) c = hex(rgb(c).map(v => (dir < 0 ? v * 0.95 : v + (255 - v) * 0.08)));
+    return c;
+  }
+  return { ratio, fit };
+})();
+
 function applyTheme() {
   const s = Store.state;
   const root = document.documentElement;
   const light = s.theme === 'light' || (s.theme === 'auto' && matchMedia('(prefers-color-scheme: light)').matches);
   root.dataset.theme = light ? 'light' : 'dark';
   const a = ACCENTS[s.accent] || ACCENTS.purple;
-  root.style.setProperty('--purple', a[0]);
-  root.style.setProperty('--purple-2', a[1]);
+  // buttons: darken the colour until white text on it is easy to read (WCAG AA, 4.5:1)
+  const btn = Contrast.fit(a[0], '#ffffff', 4.5, -1);
+  root.style.setProperty('--purple', btn);
+  root.style.setProperty('--purple-2', Contrast.fit(a[1], '#ffffff', 4.5, -1));
   root.style.setProperty('--acc-hi', a[2]);
+  // coloured text on the background (links, small labels)
+  root.style.setProperty('--acc-text', light ? Contrast.fit(a[1], '#f4f2f8', 4.5, -1) : Contrast.fit(a[2], '#17131f', 4.5, 1));
   const n = parseInt(a[0].slice(1), 16);
   root.style.setProperty('--purple-soft', `rgba(${n >> 16}, ${(n >> 8) & 255}, ${n & 255}, ${light ? 0.12 : 0.16})`);
   const meta = document.querySelector('meta[name=theme-color]');
   if (meta) meta.content = light ? '#f4f2f8' : '#0e0b14';
+  // text size (and "match my phone" reads the iphone's own text size setting)
+  root.style.setProperty('--ts', String(TextSize.scale(s.textSize)));
+  root.classList.toggle('calm', !!s.calm);
 }
+
+const TextSize = (() => {
+  const SIZES = { s: 0.9, m: 1, l: 1.15, xl: 1.3 };
+  let phone = null;
+  function fromPhone() {
+    if (phone != null) return phone;
+    phone = 1;
+    try {
+      const t = document.createElement('span');
+      t.style.cssText = 'font: -apple-system-body; position: absolute; visibility: hidden';
+      t.textContent = 'a';
+      document.documentElement.appendChild(t);
+      const px = parseFloat(getComputedStyle(t).fontSize);
+      t.remove();
+      // iphone default is 17px. only apple supports this, everyone else stays at 1
+      if (/iphone|ipad|ipod|macintosh/i.test(navigator.userAgent) && px && px !== 16) phone = Math.min(1.4, Math.max(0.9, px / 17));
+    } catch (e) {}
+    return Math.round(phone * 100) / 100;
+  }
+  const scale = k => (k === 'auto' || !SIZES[k] ? fromPhone() : SIZES[k]);
+  return { scale, SIZES };
+})();
 
 // family savings goals, % of your own target
 const MILESTONES = [
@@ -115,7 +159,7 @@ const Store = (() => {
     tx: [], savings: 0, target: 0, lockSavings: false,
     card: 'standard', unlocked: ['standard'],
     repeats: [], hideBal: false, sound: true, seen: 0,
-    pots: [], theme: 'dark', accent: 'purple', iou: [], kid: null, parent: null, backupAt: 0, backupSnooze: 0,
+    pots: [], theme: 'dark', accent: 'purple', iou: [], kid: null, parent: null, backupAt: 0, backupSnooze: 0, textSize: 'auto', calm: false,
     last4: String(Math.floor(1000 + Math.random() * 9000))
   });
 
@@ -136,6 +180,8 @@ const Store = (() => {
     s.backupAt = Number(d.backupAt) || 0;
     s.backupSnooze = Number(d.backupSnooze) || 0;
     if (['dark', 'light', 'auto'].includes(d.theme)) s.theme = d.theme;
+    if (['auto', 's', 'm', 'l', 'xl'].includes(d.textSize)) s.textSize = d.textSize;
+    s.calm = d.calm === true;
     if (ACCENTS[d.accent]) s.accent = d.accent;
     // kid mode + parent stuff (family.js looks after whats inside)
     if (d.kid && typeof d.kid === 'object') {

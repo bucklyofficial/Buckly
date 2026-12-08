@@ -57,6 +57,9 @@ const App = (() => {
       if (on) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current');
     });
     view.innerHTML = Views[tab]();
+    // every screen gets a heading for screen readers
+    if (!view.querySelector('h1')) view.insertAdjacentHTML('afterbegin', `<h1 class="sr-only">${{ home: 'Home', activity: 'Activity', savings: 'Savings', more: 'More' }[tab] || 'Buckly'}</h1>`);
+    a11y(view);
     if (tab === 'activity') {
       listActivity();
       const search = $('#search');
@@ -92,6 +95,45 @@ const App = (() => {
 
   const measureCtx = document.createElement('canvas').getContext('2d');
 
+  // full screen overlays (login, setup, legal, move, wrapped...) act like dialogs for screen readers
+  const OVER = ['lock-screen', 'ob', 'legal', 'handoff', 'wrapped', 'photo-view'];
+  function label(el) {
+    if (!el.classList || !OVER.some(c => el.classList.contains(c))) return;
+    el.setAttribute('role', 'dialog');
+    el.setAttribute('aria-modal', 'true');
+    const t = el.querySelector('h1, h2, .ob-title, .pin-title, .wel-name');
+    el.setAttribute('aria-label', (t && t.textContent.trim()) || 'Buckly');
+    a11y(el);
+  }
+  new MutationObserver(list => {
+    for (const m of list) {
+      m.addedNodes.forEach(n => { if (n.nodeType === 1) label(n); });
+      if (m.type === 'childList' && m.target !== document.body) { const o = m.target.closest && m.target.closest('.' + OVER.join(',.')); if (o) label(o); }
+    }
+  }).observe(document.body, { childList: true, subtree: true });
+
+  // on/off switches say if they're on, decorative pictures stay quiet
+  function a11y(root) {
+    root.querySelectorAll('button .sw').forEach(sw => {
+      const b = sw.closest('button');
+      b.setAttribute('role', 'switch');
+      b.setAttribute('aria-checked', sw.classList.contains('on') ? 'true' : 'false');
+    });
+    root.querySelectorAll('svg:not([aria-label]):not([role])').forEach(s => { s.setAttribute('aria-hidden', 'true'); s.setAttribute('focusable', 'false'); });
+  }
+
+  // keep keyboard focus inside the open popup
+  const FOCUSABLE = 'button:not([disabled]), [href], input:not([disabled]):not([type=hidden]), select, textarea, [tabindex]:not([tabindex="-1"])';
+  function trap(e) {
+    if (e.key !== 'Tab' || sheet.hidden) return;
+    const els = [...sheet.querySelectorAll(FOCUSABLE)].filter(x => x.offsetParent !== null);
+    if (!els.length) { e.preventDefault(); sheet.focus(); return; }
+    const a = els[0], z = els[els.length - 1];
+    if (e.shiftKey && (document.activeElement === a || document.activeElement === sheet)) { e.preventDefault(); z.focus(); }
+    else if (!e.shiftKey && document.activeElement === z) { e.preventDefault(); a.focus(); }
+  }
+  document.addEventListener('keydown', trap);
+
   function openSheet(html, onMount) {
     lastFocus = document.activeElement;
     sheet.className = 'sheet';
@@ -104,6 +146,15 @@ const App = (() => {
     backdrop.hidden = false;
     document.body.style.overflow = 'hidden';
     if (onMount) onMount(body);
+    // name the popup after its title, and move focus into it
+    const h = sheet.querySelector('h2');
+    sheet.removeAttribute('aria-label');
+    if (h) { h.id = 'sheetTitle'; sheet.setAttribute('aria-labelledby', 'sheetTitle'); }
+    else { sheet.removeAttribute('aria-labelledby'); sheet.setAttribute('aria-label', 'Buckly'); }
+    sheet.setAttribute('tabindex', '-1');
+    a11y(sheet);
+    document.querySelectorAll('header.top, main.main').forEach(x => x.setAttribute('aria-hidden', 'true'));
+    setTimeout(() => { if (!sheet.hidden && !sheet.contains(document.activeElement)) sheet.focus({ preventScroll: true }); }, 30);
     // make the big number box grow as u type so the $ stays next to it
     // measures the real text width (phones were cutting numbers off), and shrinks big numbers to fit
     const amt = sheet.querySelector('.amount input');
@@ -134,6 +185,7 @@ const App = (() => {
     sheet.hidden = true;
     backdrop.hidden = true;
     sheet.innerHTML = '';
+    document.querySelectorAll('header.top, main.main').forEach(x => x.removeAttribute('aria-hidden'));
     sheet.className = 'sheet';
     sheet.removeAttribute('style');
     document.body.style.overflow = '';
@@ -402,6 +454,26 @@ const App = (() => {
     });
   }
 
+  function openTextSize() {
+    const s = Store.state;
+    const opts = [['auto', 'Phone'], ['s', 'A−'], ['m', 'A'], ['l', 'A+'], ['xl', 'A++']];
+    const names = { auto: 'Match my phone', s: 'Small', m: 'Default', l: 'Large', xl: 'Extra large' };
+    openSheet(`
+      ${head('Text size & motion')}
+      <div class="ts-preview"><b>$1,250.00 in Checking</b><span>This is how text looks in Buckly. Pick a size that's comfy to read.</span></div>
+      <div class="seg ts-seg" role="radiogroup" aria-label="Text size">${opts.map(([k, l]) => `<button type="button" role="radio" aria-checked="${(s.textSize || 'auto') === k}" aria-label="${names[k]}" class="${(s.textSize || 'auto') === k ? 'on' : ''}" data-ts="${k}">${l}</button>`).join('')}</div>
+      <p class="hint" style="text-align:left;margin:-4px 0 16px">${names[s.textSize || 'auto']}.${(s.textSize || 'auto') === 'auto' ? ' Uses the text size from your iPhone settings.' : ''}${Flow.isMobile ? '' : ' Tip: Ctrl + and Ctrl − change it too.'}</p>
+      <div class="list sheet-list">
+        <button class="row" data-calm><span class="ri">${ic('star')}</span><div class="rt"><div class="t1">Reduce motion</div><div class="t2">Turns off slides, bounces and animations</div></div><span class="sw ${s.calm ? 'on' : ''}"></span></button>
+      </div>`, root => {
+      root.addEventListener('click', e => {
+        const t = e.target.closest('[data-ts]');
+        if (t) { Store.set('textSize', t.dataset.ts); openTextSize(); setTimeout(() => { const b = sheet.querySelector(`[data-ts="${t.dataset.ts}"]`); if (b) b.focus(); }, 40); return; }
+        if (e.target.closest('[data-calm]')) { Store.set('calm', !Store.state.calm); openTextSize(); }
+      });
+    });
+  }
+
   function openAccent() {
     const cur = Store.state.accent;
     const names = { purple: 'Buckly Purple', pink: 'Sunset Pink', teal: 'Ocean Teal', orange: 'Sunset Orange', blue: 'Ocean Blue', green: 'Money Green' };
@@ -569,7 +641,7 @@ const App = (() => {
     openSheet(`
       ${head('Send request')}
       <div class="req-card">
-        <span class="b-logo">b</span>
+        <span class="b-logo" aria-hidden="true">b</span>
         <div><div class="t2">Request to ${esc(t.to)}</div><div class="num big-n">${money(t.amount)}</div><div class="t2">${esc(t.note || 'Payment')}</div></div>
       </div>
       ${nameField()}
@@ -675,7 +747,7 @@ const App = (() => {
     const what = o && o.note ? ' for ' + esc(o.note) : '';
     el.innerHTML = o ? `
       <div class="ho-in">
-        <span class="b-logo big">b</span>
+        <span class="b-logo big" aria-hidden="true">b</span>
         <div class="ho-title">${o.t === 'req' ? who + ' is requesting' : who + ' paid you back'}</div>
         ${o.user ? `<div class="ho-user">@${esc(o.user)}</div>` : ''}
         <div class="ho-amt num">${theirMoney(o)}</div>
@@ -693,7 +765,7 @@ const App = (() => {
         </div>
       </div>` : `
       <div class="ho-in">
-        <span class="b-logo big">b</span>
+        <span class="b-logo big" aria-hidden="true">b</span>
         <div class="ho-title">This link doesn't look right</div>
         <div class="ho-note">Ask them to send it again.</div>
         <button class="btn btn-p btn-w" id="hoHere">Open Buckly</button>
@@ -722,7 +794,7 @@ const App = (() => {
     el.className = 'handoff';
     el.innerHTML = `
       <div class="ho-in">
-        <span class="b-logo big">b</span>
+        <span class="b-logo big" aria-hidden="true">b</span>
         <div class="ho-title">${o ? esc(o.title) : 'This link doesn\'t look right'}</div>
         ${o && o.amount ? `<div class="ho-amt num">${money(o.amount)}</div>` : ''}
         <div class="ho-note">${o ? esc(o.sub) : 'Ask them to send it again.'}</div>
@@ -1005,14 +1077,15 @@ const App = (() => {
   }
 
   // whats new
-  const VERSION = '4.3';
+  const VERSION = '4.4';
   function openWhatsNew() {
     openSheet(`
       ${head('What\'s new in Buckly ' + VERSION)}
       <div class="rename-box"><b>BuckMe is now Buckly</b><span>Same app, new name. Your money, savings, profiles and settings are all still here. Nothing to do.</span></div>
-      <p class="hint" style="margin:0 0 14px;text-align:left">New in 4.3: Share Buckly. Plus everything from before:</p>
+      <p class="hint" style="margin:0 0 14px;text-align:left">New in 4.4: easier to use for everyone. Plus everything from before:</p>
       <div class="list sheet-list">
         ${[
+          ['eye', 'Text size & motion', 'Make text bigger or smaller (or match your iPhone), and turn off animations. More, then Text size & motion. Works with screen readers and keyboards too.'],
           ['share', 'Share Buckly', 'Invite friends with a QR code card, a link or a story image. More, then Share Buckly.'],
           ['save', 'Backup & move', 'Password-locked backups, a reminder when it\'s been a while, and move links with a QR code to go from phone to PC or a new phone. More, then Backup & move.'],
           ['chat', 'Smarter Ask Buckly', 'Chat about anything money: savings plans ("how long to save $300 at $20 a week"), quick math, tips, money lessons, jokes and follow ups like "what about last month?"'],
@@ -1266,7 +1339,7 @@ const App = (() => {
   function notify(msg, action) {
     clearTimeout(notifTimer);
     const act = typeof action === 'function' ? { label: 'Undo', fn: action } : action;
-    notifEl.innerHTML = `<span class="b-logo">b</span><div class="nt"><div class="n1">Buckly · now</div><div class="n2"></div></div>`;
+    notifEl.innerHTML = `<span class="b-logo" aria-hidden="true">b</span><div class="nt"><div class="n1">Buckly · now</div><div class="n2"></div></div>`;
     notifEl.querySelector('.n2').textContent = msg;
     if (act) {
       const b = document.createElement('button');
@@ -1382,6 +1455,7 @@ const App = (() => {
       case 'new-pot': openPotForm(); break;
       case 'open-pot': openPot(el.dataset.id); break;
       case 'set-theme': openTheme(); break;
+      case 'set-textsize': openTextSize(); break;
       case 'set-accent': openAccent(); break;
       case 'lock-settings': openLockSettings(); break;
       case 'change-pin': openPinSetup(); break;
@@ -1399,7 +1473,14 @@ const App = (() => {
   document.addEventListener('touchmove', e => { if (e.touches.length > 1) e.preventDefault(); }, { passive: false });
   document.addEventListener('wheel', e => { if (e.ctrlKey) e.preventDefault(); }, { passive: false });
   document.addEventListener('keydown', e => {
-    if ((e.ctrlKey || e.metaKey) && ['+', '=', '-', '_', '0'].includes(e.key)) e.preventDefault();
+    if (!(e.ctrlKey || e.metaKey) || !['+', '=', '-', '_', '0'].includes(e.key)) return;
+    e.preventDefault();
+    const order = ['s', 'm', 'l', 'xl'];
+    let cur = Store.state.textSize === 'auto' ? 'm' : Store.state.textSize;
+    let i = order.indexOf(cur);
+    if (e.key === '0') i = 1; else if (e.key === '-' || e.key === '_') i = Math.max(0, i - 1); else i = Math.min(order.length - 1, i + 1);
+    Store.set('textSize', order[i]);
+    notify('Text size: ' + { s: 'Small', m: 'Default', l: 'Large', xl: 'Extra large' }[order[i]]);
   });
 
   // pc shortcuts

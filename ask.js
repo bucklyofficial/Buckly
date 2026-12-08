@@ -420,7 +420,7 @@ const Ask = (() => {
       : a.ask ? `<button class="chat-act" data-ask="${esc(a.ask)}">${a.label}</button>`
       : a.legal ? `<button class="chat-act" data-legal="${a.legal}">${a.label}</button>`
       : `<button class="chat-act" data-action="${a.action}">${a.label}</button>`).join('');
-    return `<div class="msg ${who}">${who === 'bot' ? '<span class="b-logo">b</span>' : ''}<div class="bub">${html}${acts ? '<div class="chat-acts">' + acts + '</div>' : ''}</div></div>`;
+    return `<div class="msg ${who}">${who === 'bot' ? '<span class="b-logo" aria-hidden="true">b</span>' : ''}<div class="bub">${html}${acts ? '<div class="chat-acts">' + acts + '</div>' : ''}</div></div>`;
   }
 
   let chipList = null;
@@ -498,7 +498,7 @@ const Ask = (() => {
         chat.querySelector('.typing')?.remove();
         const u = bubble('me', esc(q));
         log.push(u);
-        chat.insertAdjacentHTML('beforeend', u + '<div class="msg bot typing"><span class="b-logo">b</span><div class="bub"><i></i><i></i><i></i></div></div>');
+        chat.insertAdjacentHTML('beforeend', u + '<div class="msg bot typing"><span class="b-logo" aria-hidden="true">b</span><div class="bub"><i></i><i></i><i></i></div></div>');
         scroll();
         const r = reply(q);
         const plain = r ? r.html.replace(/<[^>]+>/g, '').length : 0;

@@ -87,8 +87,9 @@ const Lock = (() => {
     let val = '';
     el.innerHTML = `
       <div class="pin-title">${opts.title}</div>
-      <div class="pin-sub">${opts.sub || ''}</div>
-      <div class="pin-dots">${'<i></i>'.repeat(4)}</div>
+      <div class="pin-sub" aria-live="assertive">${opts.sub || ''}</div>
+      <div class="pin-dots" aria-hidden="true">${'<i></i>'.repeat(4)}</div>
+      <div class="sr-only" aria-live="polite" id="pinLive"></div>
       <div class="pin-keys">
         ${[1, 2, 3, 4, 5, 6, 7, 8, 9].map(n => `<button type="button" data-k="${n}">${n}</button>`).join('')}
         ${opts.bio ? '<button type="button" data-k="bio" class="pk-bio" aria-label="Use Face ID or fingerprint"><svg viewBox="0 0 24 24"><path d="M7 3.5H5A1.5 1.5 0 0 0 3.5 5v2M17 3.5h2A1.5 1.5 0 0 1 20.5 5v2M7 20.5H5A1.5 1.5 0 0 1 3.5 19v-2M17 20.5h2a1.5 1.5 0 0 0 1.5-1.5v-2M9 9.5v1M15 9.5v1M12 9.5v3.5h-1M9.5 16c1.5 1 3.5 1 5 0"/></svg></button>' : '<span></span>'}
@@ -100,7 +101,8 @@ const Lock = (() => {
     const sub = el.querySelector('.pin-sub');
     let busy = false;
     let queue = [];
-    const paint = () => dots.forEach((d, i) => d.classList.toggle('on', i < val.length));
+    const live = el.querySelector('#pinLive');
+    const paint = () => { dots.forEach((d, i) => d.classList.toggle('on', i < val.length)); if (live) live.textContent = val.length + ' of 4 digits entered'; };
     async function press(k) {
       // fast typers: keep keys pressed while we check the pin
       if (busy) { if (k !== 'bio') queue.push(k); return; }
