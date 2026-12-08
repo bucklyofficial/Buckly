@@ -100,8 +100,9 @@ function toCents(str) {
 }
 
 const Store = (() => {
-  const KEY = 'buckme:v2';
-  const OLD_KEY = 'buckme:v1';
+  // each profile saves in its own spot
+  const KEY = Profiles.current().key;
+  const OLD_KEY = Profiles.current().id === 'main' ? 'buckme:v1' : '__none__';
   const MAX = 100000000000; // max 1 billion
   const listeners = new Set();
   const defaults = () => ({
@@ -341,6 +342,33 @@ const Store = (() => {
     return added;
   }
 
+  // next few days: what repeats will hit and what ur balance will be
+  function forecast(days) {
+    const today = todayISO();
+    const end = new Date(); end.setDate(end.getDate() + days);
+    const endISO = todayISO(end);
+    const events = [];
+    for (const r of state.repeats) {
+      const copy = { ...r };
+      let safety = 0;
+      while (copy.next <= endISO && safety++ < 60) {
+        if (copy.next > today) {
+          events.push({ date: copy.next, name: r.kind === 'pay' ? 'Pay ' + (r.to || 'someone') : (r.note || catInfo(r.kind, r.cat).label), amount: r.kind === 'in' ? r.amount : -r.amount, kind: r.kind });
+        }
+        copy.next = stepDate(copy);
+      }
+    }
+    events.sort((a, b) => (a.date < b.date ? -1 : a.date > b.date ? 1 : b.amount - a.amount));
+    let bal = checking();
+    let low = { bal, date: today };
+    for (const e of events) {
+      bal += e.amount;
+      e.after = bal;
+      if (bal < low.bal) low = { bal, date: e.date };
+    }
+    return { events, start: checking(), end: bal, low };
+  }
+
   // spreadsheet export
   function exportCSV() {
     const q = v => '"' + String(v).replace(/"/g, '""') + '"';
@@ -435,7 +463,7 @@ const Store = (() => {
     subscribe(fn) { listeners.add(fn); },
     sortedTx, checking, monthTotals, spendByCat, nextMilestone, takeNewMilestones,
     addTx, updateTx, deleteTx, restoreTx, buckYourself, takeOut,
-    history, owed, paidBack, addIou, payIou, removeIou, youOwe, addPot, updatePot, potMove, deletePot, addRepeat, updateRepeat, deleteRepeat, runRepeats, stepDate, exportCSV,
+    history, forecast, owed, paidBack, addIou, payIou, removeIou, youOwe, addPot, updatePot, potMove, deletePot, addRepeat, updateRepeat, deleteRepeat, runRepeats, stepDate, exportCSV,
     set, exportJSON, importJSON, reset, MAX
   };
 })();

@@ -31,6 +31,8 @@ const ICON = {
   clip: '<path d="m20 11.5-7.6 7.6a4.6 4.6 0 0 1-6.5-6.5l8-8a3 3 0 0 1 4.3 4.3l-8 8a1.5 1.5 0 0 1-2.2-2.2L15.4 7"/>',
   share: '<path d="M12 15V3.5M7.5 8 12 3.5 16.5 8M5 12.5V19a1.5 1.5 0 0 0 1.5 1.5h11A1.5 1.5 0 0 0 19 19v-6.5"/>',
   update: '<path d="M20 12a8 8 0 1 1-2.3-5.7M20 4v4.5h-4.5"/>',
+  chat: '<path d="M4.5 5.5h15a1 1 0 0 1 1 1v9a1 1 0 0 1-1 1H10l-4.5 3.5v-3.5h-1a1 1 0 0 1-1-1v-9a1 1 0 0 1 1-1z"/><path d="M8 10h8M8 13h5"/>',
+  cal: '<rect x="4" y="5.5" width="16" height="14.5" rx="2"/><path d="M4 10h16M8.5 3.5v4M15.5 3.5v4"/>',
   trash: '<path d="M5 7h14M10 7V5h4v2M7 7l1 13h8l1-13"/>'
 };
 const ic = n => `<svg viewBox="0 0 24 24">${ICON[n]}</svg>`;
@@ -177,6 +179,8 @@ const Views = {
             <button class="act main-act" data-action="buck">${ic('buck')}Buck Yourself</button>
           </div>
 
+          <button class="ask-bar" data-action="ask">${ic('chat')}<span>Ask BuckMe anything...</span><b>Ask</b></button>
+
           <div class="section-title"><h2>Accounts</h2></div>
           <div class="list">
             ${row({ icon: 'vault', href: '#savings', t1: 'Family Savings', t2: saveSub, rv: money(s.savings),
@@ -194,6 +198,7 @@ const Views = {
         </div>
 
         <div>
+          ${Views.forecastCard()}
           ${Views.chart()}
           <div class="section-title"><h2>Recent</h2>${recent.length ? '<a class="link" href="#activity">View Transactions</a>' : ''}</div>
           <div class="list">
@@ -237,6 +242,22 @@ const Views = {
           <path d="${line}" class="ln"/>
         </svg>
         <div class="chart-dates"><span>${dayLabel(h[0].date)}</span><span>Today</span></div>
+      </div>`;
+  },
+
+  forecastCard() {
+    const s = Store.state;
+    if (!s.repeats.length) return '';
+    const f = Store.forecast(7);
+    const rows = f.events.slice(0, 4).map(e => `<div class="fc-row"><span class="fc-day">${dayLabel(e.date)}</span><span class="fc-name">${esc(e.name)}</span><span class="num ${e.amount > 0 ? 'pos' : ''}">${money(e.amount, true)}</span></div>`).join('');
+    const more = f.events.length > 4 ? `<div class="fc-more">+${f.events.length - 4} more</div>` : '';
+    const warn = f.low.bal < 0 ? `<div class="fc-warn">⚠️ You'd drop to ${money(f.low.bal)} on ${dayLabel(f.low.date)}</div>` : '';
+    return `
+      <div class="section-title"><h2>Next 7 days</h2><button class="link" data-action="repeats">Repeats</button></div>
+      <div class="box fc">
+        ${f.events.length ? rows + more : '<div class="muted" style="font-size:14px">Nothing coming up this week.</div>'}
+        <div class="fc-end"><span class="label">In a week you'll have about</span><b class="num ${f.end < 0 ? 'neg' : ''}">${s.hideBal ? esc(s.currency) + '••••' : money(f.end)}</b></div>
+        ${s.hideBal ? '' : warn}
       </div>`;
   },
 
@@ -409,9 +430,18 @@ const Views = {
       <div class="narrow">
         <h1 style="margin-bottom:6px">More</h1>
         ${App.hasUpdate() ? `<button class="update-bar" data-action="apply-update" style="margin-top:14px">${ic('update')}<span><b>New BuckMe update ready</b> Tap to update</span></button>` : ''}
+        <div class="prof-card">
+          ${Profiles.avatarHTML(Profiles.current(), 'mid')}
+          <div class="rt"><div class="t1">${esc(Profiles.current().name || s.name || 'You')}</div><div class="t2">${Profiles.current().username ? '@' + esc(Profiles.current().username) : ''}</div></div>
+          <button class="btn btn-g mini" data-action="edit-profile">Edit</button>
+        </div>
+        <div class="list" style="margin-top:12px">
+          ${row({ icon: 'owe', action: 'profiles', t1: 'Profiles', t2: 'For everyone sharing this device', rv: Profiles.all().length > 1 ? Profiles.all().length : '' })}
+          ${row({ icon: 'lock', action: 'logout', t1: 'Log out', t2: Lock.isOn() ? 'Locks BuckMe until you enter your PIN' : 'Back to the login screen' })}
+        </div>
+
         <div class="section-title"><h2>Account</h2></div>
         <div class="list">
-          ${row({ icon: 'user', action: 'set-name', t1: 'Name on card', rv: s.name ? esc(s.name) : '<span class="muted">Not set</span>' })}
           ${row({ icon: 'coin', action: 'set-currency', t1: 'Currency', rv: esc(s.currency) })}
           ${row({ icon: 'chart', action: 'set-budget', t1: 'Monthly budget', rv: s.budget ? money(s.budget) : '<span class="muted">Off</span>' })}
           ${row({ icon: 'vault', action: 'set-target', t1: 'Family Savings goal', rv: s.target ? money(s.target) : '<span class="muted">Not set</span>' })}

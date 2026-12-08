@@ -1,14 +1,17 @@
 // BuckMe - © 2026 SamzyHimself. All rights reserved.
 // offline stuff
 // CHANGE VERSION EVERY UPDATE or phones keep the old one
-const VERSION = 'buckme-v11';
+const VERSION = 'buckme-v15';
 const SHELL = [
   './',
   './index.html',
   './styles.css',
+  './profiles.js',
   './store.js',
   './lock.js',
   './extras.js',
+  './ask.js',
+  './onboard.js',
   './views.js',
   './app.js',
   './manifest.webmanifest',

@@ -89,6 +89,7 @@ const App = (() => {
 
   function openSheet(html, onMount) {
     lastFocus = document.activeElement;
+    sheet.className = 'sheet';
     sheet.innerHTML = html;
     sheet.hidden = false;
     backdrop.hidden = false;
@@ -534,6 +535,7 @@ const App = (() => {
     const v = f.value.trim();
     if (!v) { f.focus(); notify('Add your name first'); return false; }
     Store.set('name', v.slice(0, 24));
+    Profiles.update({ name: v.slice(0, 24) });
     return true;
   }
 
@@ -553,7 +555,7 @@ const App = (() => {
       <button class="btn btn-g btn-w" id="copyR">Copy link</button>
       <p class="hint" style="margin:14px 0 0">They tap the link and it shows up in their BuckMe. On iPhone, if it opens in Safari, they can copy it and tap <b>Paste a request link</b> in the app.</p>`, root => {
       const make = () => {
-        const url = Requests.link({ t: 'req', id: t.id, f: Store.state.name, a: t.amount, n: t.note, c: Store.state.currency });
+        const url = Requests.link({ t: 'req', id: t.id, f: Store.state.name, u: Profiles.current().username, a: t.amount, n: t.note, c: Store.state.currency });
         const text = `${Store.state.name} is requesting ${moneyText(t.amount)}${what} on BuckMe:`;
         return { url, text };
       };
@@ -577,7 +579,7 @@ const App = (() => {
       <button class="btn btn-g btn-w" id="copyP">Copy link</button>
       <button class="btn btn-g btn-w" data-action="close">Skip</button>`, root => {
       const make = () => ({
-        url: Requests.link({ t: 'paid', id: iou.req, f: Store.state.name, a: iou.amount, n: iou.note, c: iou.cur }),
+        url: Requests.link({ t: 'paid', id: iou.req, f: Store.state.name, u: Profiles.current().username, a: iou.amount, n: iou.note, c: iou.cur }),
         text: `${Store.state.name} paid you back ${moneyText(iou.amount)}${what} on BuckMe:`
       });
       $('#shareP', root).addEventListener('click', () => { if (!takeName(root)) return; const { url, text } = make(); shareLink(url, text); });
@@ -601,7 +603,7 @@ const App = (() => {
         ${head('Money request')}
         <div class="req-card">
           <span class="av" style="background:var(--purple)">${esc(o.from[0] || '?')}</span>
-          <div><div class="t2">${esc(o.from)} is requesting</div><div class="num big-n">${theirMoney(o)}</div><div class="t2">${esc(o.note || 'No note')}</div></div>
+          <div><div class="t2">${esc(o.from)}${o.user ? ' · @' + esc(o.user) : ''} is requesting</div><div class="num big-n">${theirMoney(o)}</div><div class="t2">${esc(o.note || 'No note')}</div></div>
         </div>
         ${dup ? `<p class="hint">You already added this request${dup.paid ? ' and marked it paid' : ''}.</p>` : `
         <p class="hint" style="text-align:left">This goes in your <b>You owe</b> list so you don't forget. BuckMe doesn't send real money, pay them the usual way.</p>
@@ -623,7 +625,7 @@ const App = (() => {
       ${head('Paid back')}
       <div class="req-card">
         <span class="av" style="background:var(--green)">${esc(o.from[0] || '?')}</span>
-        <div><div class="t2">${esc(o.from)} says they paid you</div><div class="num big-n">${theirMoney(o)}</div><div class="t2">${esc(o.note || 'Payment')}</div></div>
+        <div><div class="t2">${esc(o.from)}${o.user ? ' · @' + esc(o.user) : ''} says they paid you</div><div class="num big-n">${theirMoney(o)}</div><div class="t2">${esc(o.note || 'Payment')}</div></div>
       </div>
       ${state === 'open' ? `<p class="hint" style="text-align:left">Make sure the money actually came through, then mark it as paid back.</p>
         <button class="btn btn-p btn-w" id="markP">Mark as paid back</button>`
@@ -652,6 +654,7 @@ const App = (() => {
       <div class="ho-in">
         <span class="b-logo big">b</span>
         <div class="ho-title">${o.t === 'req' ? who + ' is requesting' : who + ' paid you back'}</div>
+        ${o.user ? `<div class="ho-user">@${esc(o.user)}</div>` : ''}
         <div class="ho-amt num">${theirMoney(o)}</div>
         <div class="ho-note">${what ? what.slice(5) : (o.t === 'req' ? 'Money request' : 'Payment')}</div>
         <button class="btn btn-p btn-w ho-copy" id="hoCopy">Copy request</button>
@@ -662,8 +665,8 @@ const App = (() => {
         </ol>
         <div class="ho-new">
           <div class="t2">Don't have BuckMe yet?</div>
-          <button class="btn btn-g btn-w" id="hoHere">Use it here</button>
-          <button class="btn btn-g btn-w" id="hoAdd">Add BuckMe to Home Screen</button>
+          <button class="btn btn-g btn-w" id="hoAdd">Get BuckMe</button>
+          <button class="land-skip" id="hoHere">Use it in the browser instead</button>
         </div>
       </div>` : `
       <div class="ho-in">
@@ -685,7 +688,7 @@ const App = (() => {
     });
     el.querySelector('#hoHere').addEventListener('click', () => { close(); useHere(); });
     const add = el.querySelector('#hoAdd');
-    if (add) add.addEventListener('click', () => { close(); useHere(); setTimeout(install, 500); });
+    if (add) add.addEventListener('click', () => { close(); history.replaceState(null, '', location.pathname + '#home'); Landing.show(); });
   }
 
   // you owe list
@@ -935,13 +938,18 @@ const App = (() => {
   }
 
   // whats new
-  const VERSION = '2.2.1';
+  const VERSION = '3.0';
   function openWhatsNew() {
     openSheet(`
       ${head('What\'s new in BuckMe ' + VERSION)}
-      <p class="hint" style="margin:-6px 0 14px;text-align:left">New in 2.2: request links. Plus everything from 2.1:</p>
+      <p class="hint" style="margin:-6px 0 14px;text-align:left">New in 3.0: your profile, a login screen and profiles for everyone sharing a device. Plus everything from before:</p>
       <div class="list sheet-list">
         ${[
+          ['user', 'Your profile', 'Name, @username and a profile picture. Edit it at the top of More.'],
+          ['lock', 'Login screen', 'BuckMe greets you every time it opens. Add a PIN or Face ID to lock it.'],
+          ['owe', 'Profiles', 'Sharing a phone or PC? Everyone gets their own BuckMe. More, then Profiles.'],
+          ['chat', 'Ask BuckMe', 'Ask anything about your money, like "how much did I spend on food" or "will I be broke before payday".'],
+          ['cal', 'Next 7 days', 'See your bills and paychecks coming up and what you\'ll have left. Uses your Repeats.'],
           ['share', 'Request money by link', 'Pay Someone with "They\'ll pay me back" on, then send them a request link. It shows up in their BuckMe.'],
           ['owe', 'You owe', 'Requests friends send you land here. Tap I paid and it lets them know.'],
           ['shield', 'App lock', 'PIN, Face ID or fingerprint. Turn it on in More.'],
@@ -1151,6 +1159,7 @@ const App = (() => {
       const go = $('#go', root);
       go.addEventListener('click', () => twoTap(go, 'Tap again to wipe it', () => {
         Store.reset();
+        Ask.clear();
         Lock.off();
         Receipts.clear().catch(() => {});
         closeSheet();
@@ -1243,6 +1252,10 @@ const App = (() => {
       case 'close': closeSheet(); break;
       case 'owed': openOwed(); break;
       case 'you-owe': openYouOwe(); break;
+      case 'edit-profile': Flow.editProfile(); break;
+      case 'profiles': Flow.manageProfiles(); break;
+      case 'logout': Flow.logout(); break;
+      case 'ask': closeSheet(); Ask.open(openSheet); break;
       case 'send-request': openRequestShare(el.dataset.id); break;
       case 'paste-request': openPaste(); break;
       case 'iou-paid': openIPaid(el.dataset.id); break;
@@ -1315,68 +1328,70 @@ const App = (() => {
   });
 
   // start
+  // android / chrome install popup. returns false if the browser doesnt have one
+  async function promptInstall() {
+    if (!installPrompt) return false;
+    installPrompt.prompt();
+    await installPrompt.userChoice.catch(() => null);
+    installPrompt = null;
+    return true;
+  }
+
   function start() {
     window.addEventListener('hashchange', route);
     route();
-
-    // long press app icon shortcuts
-    const p = new URLSearchParams(location.search).get('new');
-    if (p === 'in' || p === 'out') {
-      openTx(p);
-      history.replaceState(null, '', location.pathname + location.hash);
-    } else if (p === 'buck') {
-      openBuck();
-      history.replaceState(null, '', location.pathname + location.hash);
-    }
 
     if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol)) {
       window.addEventListener('load', () => navigator.serviceWorker.register('sw.js').then(watchSW).catch(() => {}));
     }
 
-    // someone opened a request link
-    const code = new URLSearchParams(location.search).get('r');
-    const incoming = () => {
-      if (!code) return;
-      history.replaceState(null, '', location.pathname + (location.hash || '#home'));
-      setTimeout(() => handleCode(Requests.decode(code)), 300);
+    const params = new URLSearchParams(location.search);
+    const code = params.get('r');
+    const shortcut = params.get('new');
+
+    // runs once theyre in (after landing / setup / login)
+    const ready = () => {
+      render();
+      if (code) {
+        history.replaceState(null, '', location.pathname + (location.hash || '#home'));
+        setTimeout(() => handleCode(Requests.decode(code)), 300);
+      } else if (shortcut) {
+        history.replaceState(null, '', location.pathname + location.hash);
+        if (shortcut === 'in' || shortcut === 'out') openTx(shortcut);
+        else if (shortcut === 'buck') openBuck();
+        else if (shortcut === 'ask') Ask.open(openSheet);
+      }
+      // add any repeats that are due
+      const due = Store.runRepeats();
+      if (due) setTimeout(() => notify(due + (due === 1 ? ' repeat was' : ' repeats were') + ' added'), 500);
+      // show whats new once (only for people who already used it)
+      if (Store.state.seen < 6) {
+        const old = Store.state.tx.length > 0;
+        Store.set('seen', 6);
+        if (old && !code && !shortcut) setTimeout(() => { if (sheet.hidden) openWhatsNew(); }, 700);
+      }
     };
 
-    const unlockThen = () => {
-      if (Lock.isOn()) Lock.init(incoming);
-      else { Lock.init(); incoming(); }
-    };
+    Lock.init();
+    Flow.begin({ code, ready });
 
-    // iphone: links open in safari, not the home screen app, so show a handoff page instead of the whole app
-    if (code && isIOS && !isInstalled()) handoff(code, unlockThen);
-    else unlockThen();
-
-    // iphone home screen app gets a paste button at the top
-    if (isIOS && isInstalled()) $('#pasteTop').hidden = false;
+    // phone home screen app gets a paste button at the top
+    if (Flow.isMobile && isInstalled()) $('#pasteTop').hidden = false;
     Receipts.cleanup();
     matchMedia('(prefers-color-scheme: light)').addEventListener('change', () => { if (Store.state.theme === 'auto') applyTheme(); });
 
-    // add any repeats that are due
-    const due = Store.runRepeats();
-    if (due) setTimeout(() => notify(due + (due === 1 ? ' repeat was' : ' repeats were') + ' added'), 500);
-
     document.addEventListener('visibilitychange', () => {
-      if (document.hidden) return;
+      if (document.hidden || document.documentElement.classList.contains('locked')) return;
       const n = Store.runRepeats();
       if (n) notify(n + (n === 1 ? ' repeat was' : ' repeats were') + ' added');
       if (sheet.hidden) render();
       // look for updates every 30 mins or so
       if (Date.now() - lastCheck > 30 * 60000) checkUpdate(false);
     });
-
-    // show whats new once (only for people who already used it)
-    if (Store.state.seen < 4) {
-      const old = Store.state.tx.length > 0;
-      Store.set('seen', 4);
-      if (old && !code && !new URLSearchParams(location.search).get('new')) setTimeout(() => { if (sheet.hidden) openWhatsNew(); }, 700);
-    }
   }
 
-  return { activity, isInstalled, start, VERSION, hasUpdate: () => !!waitingSW };
+  return { activity, isInstalled, start, VERSION, hasUpdate: () => !!waitingSW,
+    openSheet, closeSheet, notify, render, handoff, promptInstall };
 })();
 
 App.start();

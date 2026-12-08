@@ -3,7 +3,7 @@
 // saved apart from the money data so backups dont carry ur pin to another device
 
 const Lock = (() => {
-  const KEY = 'buckme:lock';
+  const KEY = Profiles.current().lockKey;
   const AUTO_MS = 60000; // lock again after 1 min away
   let cfg = load();
   let unlocked = !cfg;
@@ -168,12 +168,13 @@ const Lock = (() => {
     } : null;
 
     function showPad() {
-      box.innerHTML = '<span class="b-logo big">b</span><div class="lock-pad"></div>';
+      const me = Profiles.current();
+      box.innerHTML = `${Profiles.avatarHTML(me, 'big')}<div class="lock-pad"></div>`;
       p = pad(box.querySelector('.lock-pad'), {
-        title: 'Enter your PIN',
-        sub: '',
+        title: 'Hey ' + (me.name ? me.name.replace(/[<>&"]/g, '') : 'there'),
+        sub: 'Enter your PIN',
         bio,
-        foot: '<button type="button" class="pin-forgot">Forgot PIN?</button>',
+        foot: '<button type="button" class="pin-forgot">Forgot PIN?</button>' + (Profiles.all().length > 1 ? '<button type="button" class="pin-forgot pin-switch">Switch profile</button>' : ''),
         done: async v => {
           const wait = cfg.until - Date.now();
           if (wait > 0) { p.setSub('Too many tries. Wait ' + Math.ceil(wait / 1000) + 's'); return false; }
@@ -186,6 +187,8 @@ const Lock = (() => {
         }
       });
       box.querySelector('.pin-forgot').addEventListener('click', showForgot);
+      const sw = box.querySelector('.pin-switch');
+      if (sw) sw.addEventListener('click', () => { p.stop(); screen.remove(); screen = null; Flow.picker(); });
     }
 
     // forgot pin = wipe everything (theres no other way in, its all on the device)
@@ -193,7 +196,7 @@ const Lock = (() => {
     function showForgot() {
       if (p) { p.stop(); p = null; }
       box.innerHTML = `
-        <span class="b-logo big">b</span>
+        ${Profiles.avatarHTML(Profiles.current(), 'big')}
         <div class="pin-title">Forgot your PIN?</div>
         <p class="forgot-txt">BuckMe keeps everything on this device, so the only way back in without your PIN is to erase BuckMe.</p>
         <p class="forgot-txt">Your transactions, savings, pots, receipts and cards will be deleted. If you have a backup file you can restore it after.</p>
@@ -221,16 +224,13 @@ const Lock = (() => {
     if (bio) setTimeout(bio, 350);
   }
 
-  // hide stuff before anything renders
-  if (cfg) document.documentElement.classList.add('locked');
-
-  function init(onUnlock) {
-    if (cfg && !unlocked) show(onUnlock);
+  // relock after being away (only if theres a pin)
+  function init() {
     document.addEventListener('visibilitychange', () => {
       if (document.hidden) { hiddenAt = Date.now(); return; }
       if (cfg && unlocked && hiddenAt && Date.now() - hiddenAt > AUTO_MS) show();
     });
   }
 
-  return { isOn, hasBio, setPin, check, off, bioAvailable, enableBio, disableBio, bioCheck, pad, init, isUnlocked: () => unlocked };
+  return { isOn, hasBio, setPin, check, off, bioAvailable, enableBio, disableBio, bioCheck, pad, init, show, isUnlocked: () => unlocked };
 })();

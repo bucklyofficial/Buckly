@@ -7,7 +7,7 @@ const Receipts = (() => {
   function db() {
     if (!dbp) {
       dbp = new Promise((res, rej) => {
-        const r = indexedDB.open('buckme-receipts', 1);
+        const r = indexedDB.open(Profiles.current().db, 1);
         r.onupgradeneeded = () => r.result.createObjectStore('r');
         r.onsuccess = () => res(r.result);
         r.onerror = () => rej(r.error);
@@ -436,7 +436,8 @@ const Requests = (() => {
         from: String(o.f || '').trim().slice(0, 30) || 'Someone',
         amount,
         note: String(o.n || '').slice(0, 60),
-        cur: String(o.c || '').slice(0, 4)
+        cur: String(o.c || '').slice(0, 4),
+        user: Profiles.cleanUser(o.u || '')
       };
     } catch (e) { return null; }
   }
