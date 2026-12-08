@@ -26,7 +26,12 @@ const SPECIAL = {
   from_savings: { id: 'from_savings', label: 'From Family Savings', color: '#8b3dff' },
   payback: { id: 'payback', label: 'Paid back', color: '#33d17a' },
   pot: { id: 'pot', label: 'Savings pot', color: '#8b3dff' },
-  from_pot: { id: 'from_pot', label: 'From savings pot', color: '#8b3dff' }
+  from_pot: { id: 'from_pot', label: 'From savings pot', color: '#8b3dff' },
+  allowance: { id: 'allowance', label: 'Allowance', color: '#33d17a' },
+  chore: { id: 'chore', label: 'Chore', color: '#3da5ff' },
+  bonus: { id: 'bonus', label: 'Bonus', color: '#ffc83d' },
+  gift: { id: 'gift', label: 'Gift', color: '#ff4f9a' },
+  match: { id: 'match', label: 'Parent match', color: '#8b3dff' }
 };
 // money moving between ur own accounts, not real spending
 const MOVES = ['savings', 'from_savings', 'pot', 'from_pot'];
@@ -110,7 +115,7 @@ const Store = (() => {
     tx: [], savings: 0, target: 0, lockSavings: false,
     card: 'standard', unlocked: ['standard'],
     repeats: [], hideBal: false, sound: true, seen: 0,
-    pots: [], theme: 'dark', accent: 'purple', iou: [],
+    pots: [], theme: 'dark', accent: 'purple', iou: [], kid: null, parent: null,
     last4: String(Math.floor(1000 + Math.random() * 9000))
   });
 
@@ -130,6 +135,13 @@ const Store = (() => {
     s.seen = Number(d.seen) || 0;
     if (['dark', 'light', 'auto'].includes(d.theme)) s.theme = d.theme;
     if (ACCENTS[d.accent]) s.accent = d.accent;
+    // kid mode + parent stuff (family.js looks after whats inside)
+    if (d.kid && typeof d.kid === 'object') {
+      s.kid = { chores: [], asks: [], badges: [], lessons: [], used: [], match: { p: 0, c: 0, used: {} }, ...d.kid };
+      ['chores', 'asks', 'badges', 'lessons', 'used'].forEach(k => { if (!Array.isArray(s.kid[k])) s.kid[k] = []; });
+    }
+    if (d.parent && typeof d.parent === 'object') s.parent = { kids: [], ...d.parent };
+    if (s.parent && !Array.isArray(s.parent.kids)) s.parent.kids = [];
     if (Array.isArray(d.iou)) {
       s.iou = d.iou.filter(x => x && typeof x.from === 'string' && Number.isFinite(x.amount) && x.amount > 0).map(x => ({
         id: String(x.id || uid()), req: String(x.req || ''), from: x.from.slice(0, 30), amount: money(x.amount),

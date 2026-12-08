@@ -359,7 +359,7 @@ const Ask = (() => {
         <input name="q" placeholder="Ask about your money..." maxlength="120" enterkeyhint="send">
         <button type="submit" aria-label="Send"><svg viewBox="0 0 24 24"><path d="M5 12h13M13 6l6 6-6 6"/></svg></button>
       </form>`, root => {
-      root.classList.add('chat-sheet');
+      root.closest('.sheet').classList.add('chat-sheet');
       const chat = root.querySelector('#chat');
       const scroll = () => { chat.scrollTop = chat.scrollHeight; };
       scroll();

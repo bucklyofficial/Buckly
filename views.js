@@ -71,7 +71,7 @@ function cardHTML(type, opts = {}) {
   const c = CARDS[type] || CARDS.standard;
   return `
     <div class="card ${type}">
-      <div class="card-top"><span class="b-logo">b</span><span class="card-tier">${c.tier}</span></div>
+      <div class="card-top"><span class="b-logo">b</span><span class="card-tier">${type === 'standard' && s.kid ? 'BuckMe Junior' : c.tier}</span></div>
       ${opts.mini ? '' : `<div class="card-bal">
         <div class="label">Checking Account <button class="eye" data-action="toggle-bal" aria-label="${s.hideBal ? 'Show' : 'Hide'} balance">${ic(s.hideBal ? 'eyeoff' : 'eye')}</button></div>
         <div class="num">${s.hideBal ? Store.state.currency + '••••' : money(Store.checking())}</div></div>`}
@@ -169,29 +169,32 @@ const Views = {
 
     return `
       ${App.hasUpdate() ? `<button class="update-bar" data-action="apply-update">${ic('update')}<span><b>New BuckMe update ready</b> Tap to update</span></button>` : ''}
+      ${Views.allowanceDue()}
       <div class="home-grid">
         <div>
           ${cardHTML(s.card)}
           <div class="actions">
-            <button class="act" data-action="add-cash">${ic('add')}Add Cash</button>
+            <button class="act" data-action="add-cash">${ic('add')}${s.kid ? 'Ask for money' : 'Add Cash'}</button>
             <button class="act" data-action="spend">${ic('spend')}Spend</button>
             <button class="act" data-action="pay">${ic('pay')}Pay Someone</button>
             <button class="act main-act" data-action="buck">${ic('buck')}Buck Yourself</button>
           </div>
 
           <button class="ask-bar" data-action="ask">${ic('chat')}<span>Ask BuckMe anything...</span><b>Ask</b></button>
+          ${Views.kidChores()}
 
           <div class="section-title"><h2>Accounts</h2></div>
           <div class="list">
             ${row({ icon: 'vault', href: '#savings', t1: 'Family Savings', t2: saveSub, rv: money(s.savings),
               extra: s.target ? `<div class="bar mini-bar"><i style="width:${pct}%"></i></div>` : '' })}
             ${monthRow}
+            ${Views.kidRows()}
             ${Views.potsRow()}
             ${Views.oweRow()}
             ${Views.youOweRow()}
             ${Views.repeatRow()}
             ${row({ icon: 'star', href: '#savings', t1: 'Perks', t2: unlockedCount + ' of 5 cards unlocked' })}
-            ${row({ icon: 'pin', href: atmLink(), external: true, t1: 'ATM Finder', t2: 'Set Destination' })}
+            ${s.kid ? '' : row({ icon: 'pin', href: atmLink(), external: true, t1: 'ATM Finder', t2: 'Set Destination' })}
             ${row({ icon: 'gift', action: 'wrapped', t1: 'BuckMe Wrapped', t2: 'Your ' + monthName() + ' so far' })}
           </div>
 
@@ -245,6 +248,48 @@ const Views = {
       </div>`;
   },
 
+  // ---------- kid mode ----------
+  kidChores() {
+    const k = Store.state.kid;
+    if (!k) return '';
+    const today = todayISO();
+    const al = k.mode === 'device' ? Store.state.repeats.find(r => r.cat === 'allowance') : (k.al ? { amount: k.al.a, every: k.al.e, next: k.al.nx } : null);
+    return `
+      <div class="section-title"><h2>Chores</h2>${al ? `<span class="label">Allowance ${money(al.amount)} · next ${dayLabel(al.next)}</span>` : ''}</div>
+      <div class="list">${k.chores.length ? k.chores.map(c => {
+        const paidToday = c.paidAt === today && c.st !== 'done';
+        return `<div class="chore">
+          <span class="ri">${ic('star')}</span>
+          <div class="rt"><div class="t1">${esc(c.n)}</div><div class="t2">${c.st === 'done' ? 'Waiting for ' + esc(k.parentName || 'a parent') : paidToday ? 'Paid today ✓' : 'Earn ' + money(c.a)}</div></div>
+          ${c.st === 'done' ? '<span class="chore-st">⏳</span>' : paidToday ? '<span class="chore-st">✅</span>' : `<button class="btn btn-p mini" data-action="kid-chore" data-id="${esc(c.id)}">Done</button>`}
+        </div>`;
+      }).join('') : `<div class="empty">No chores yet. ${k.mode === 'device' ? 'A parent can add them in Parent controls.' : 'Your parent can send you some.'}</div>`}</div>`;
+  },
+
+  kidRows() {
+    const k = Store.state.kid;
+    if (!k) {
+      const kids = (Store.state.parent && Store.state.parent.kids) || [];
+      return kids.length ? row({ icon: 'user', action: 'kids', t1: 'Your kids', t2: kids.map(x => esc(x.name)).join(', ') }) : '';
+    }
+    const e = Family.earned();
+    const n = Family.BADGES.filter(([id]) => e[id]).length;
+    return `
+      ${row({ icon: 'star', action: 'kid-badges', t1: 'Badges', t2: n + ' of ' + Family.BADGES.length + ' earned' })}
+      ${row({ icon: 'gift', action: 'kid-lessons', t1: 'Money tips', t2: 'Quick lessons on earning and saving' })}
+      ${k.mode === 'device'
+        ? row({ icon: 'shield', action: 'kid-parent', t1: 'Parent controls', t2: 'Parents only, needs the Parent PIN' })
+        : k.pk ? row({ icon: 'shield', action: 'kid-paired', t1: 'Paired with ' + esc(k.parentName || 'parent'), t2: 'Money from them shows up here' })
+        : row({ icon: 'shield', action: 'kid-pair', t1: 'Pair with a parent', t2: 'Paste the link your parent sent' })}`;
+  },
+
+  allowanceDue() {
+    if (Store.state.kid || typeof Family === 'undefined') return '';
+    const due = Family.dueAllowances();
+    if (!due.length) return '';
+    return due.map(k => `<button class="update-bar allow-bar" data-action="kid-allow" data-id="${esc(k.id)}">${ic('repeat')}<span><b>Allowance due for ${esc(k.name)}</b> ${money(k.al.a)} · tap to send</span></button>`).join('');
+  },
+
   forecastCard() {
     const s = Store.state;
     if (!s.repeats.length) return '';
@@ -285,6 +330,7 @@ const Views = {
   },
 
   repeatRow() {
+    if (Store.state.kid) return '';
     const r = Store.state.repeats.slice().sort((a, b) => (a.next < b.next ? -1 : 1));
     if (!r.length) return row({ icon: 'repeat', action: 'repeats', t1: 'Repeats', t2: 'Add bills and paychecks that come back' });
     const n = r[0];
@@ -437,6 +483,8 @@ const Views = {
         </div>
         <div class="list" style="margin-top:12px">
           ${row({ icon: 'owe', action: 'profiles', t1: 'Profiles', t2: 'For everyone sharing this device', rv: Profiles.all().length > 1 ? Profiles.all().length : '' })}
+          ${s.kid ? '' : row({ icon: 'user', action: 'kids', t1: 'Your kids', t2: 'Send allowance, chores and money to your kids\' BuckMe', rv: (s.parent && s.parent.kids.length) || '' })}
+          ${s.kid ? row({ icon: 'shield', action: s.kid.mode === 'device' ? 'kid-parent' : s.kid.pk ? 'kid-paired' : 'kid-pair', t1: s.kid.mode === 'device' ? 'Parent controls' : s.kid.pk ? 'Paired with ' + esc(s.kid.parentName || 'parent') : 'Pair with a parent' }) : ''}
           ${row({ icon: 'lock', action: 'logout', t1: 'Log out', t2: Lock.isOn() ? 'Locks BuckMe until you enter your PIN' : 'Back to the login screen' })}
         </div>
 
@@ -445,7 +493,7 @@ const Views = {
           ${row({ icon: 'coin', action: 'set-currency', t1: 'Currency', rv: esc(s.currency) })}
           ${row({ icon: 'chart', action: 'set-budget', t1: 'Monthly budget', rv: s.budget ? money(s.budget) : '<span class="muted">Off</span>' })}
           ${row({ icon: 'vault', action: 'set-target', t1: 'Family Savings goal', rv: s.target ? money(s.target) : '<span class="muted">Not set</span>' })}
-          ${row({ icon: 'repeat', action: 'repeats', t1: 'Repeats', t2: 'Bills, paychecks and subscriptions', rv: Store.state.repeats.length || '' })}
+          ${s.kid ? '' : row({ icon: 'repeat', action: 'repeats', t1: 'Repeats', t2: 'Bills, paychecks and subscriptions', rv: Store.state.repeats.length || '' })}
           ${row({ icon: 'owe', action: 'you-owe', t1: 'You owe', t2: 'Requests friends sent you', rv: Store.youOwe().length || '' })}
           ${row({ icon: 'share', action: 'paste-request', t1: 'Paste a request link', t2: 'If a link opened in the browser instead' })}
           <button class="row" data-action="toggle-lock">
@@ -485,8 +533,8 @@ const Views = {
           ${row({ icon: 'sheet', action: 'export-csv', t1: 'Export to spreadsheet', t2: 'CSV file for Excel or Google Sheets' })}
           ${row({ icon: 'star', action: 'whats-new', t1: 'What\'s new', t2: 'See what changed in ' + App.VERSION })}
           ${row({ icon: 'update', action: 'check-update', t1: 'Version ' + App.VERSION, t2: App.hasUpdate() ? 'Update ready, tap to install' : 'Check for updates' })}
-          ${row({ icon: 'open', action: 'import', t1: 'Restore', t2: 'Load a backup file' })}
-          ${row({ icon: 'trash', action: 'reset', t1: 'Reset BuckMe', t2: 'Deletes everything on this device', cls: 'danger' })}
+          ${s.kid ? '' : row({ icon: 'open', action: 'import', t1: 'Restore', t2: 'Load a backup file' })}
+          ${s.kid ? '' : row({ icon: 'trash', action: 'reset', t1: 'Reset BuckMe', t2: 'Deletes everything on this device', cls: 'danger' })}
         </div>
 
         <p class="about">

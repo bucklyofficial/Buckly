@@ -67,6 +67,7 @@ const App = (() => {
 
   Store.subscribe(() => {
     applyTheme();
+    Family.badgeCheck();
     // dont kick them out of the search box
     if (tab === 'activity' && document.activeElement && document.activeElement.id === 'search') listActivity();
     else render();
@@ -90,11 +91,14 @@ const App = (() => {
   function openSheet(html, onMount) {
     lastFocus = document.activeElement;
     sheet.className = 'sheet';
-    sheet.innerHTML = html;
+    // fresh box every time so old tap handlers dont pile up
+    sheet.innerHTML = '<div class="sheet-body"></div>';
+    const body = sheet.firstChild;
+    body.innerHTML = html;
     sheet.hidden = false;
     backdrop.hidden = false;
     document.body.style.overflow = 'hidden';
-    if (onMount) onMount(sheet);
+    if (onMount) onMount(body);
     // make the big number box grow as u type so the $ stays next to it
     // measures the real text width (phones were cutting numbers off), and shrinks big numbers to fit
     const amt = sheet.querySelector('.amount input');
@@ -212,6 +216,17 @@ const App = (() => {
       });
       deleteBtn(root, tx);
     });
+  }
+
+  // kids cant change money that came in, or old spends
+  function openReadOnly(t) {
+    const c = catInfo(t.type, t.cat);
+    openSheet(`
+      ${head(esc(t.note || c.label))}
+      <div class="amount"><span class="num" style="font-size:44px;font-weight:800">${money(t.type === 'in' ? t.amount : -t.amount, true)}</span></div>
+      <p class="hint">${c.label} · ${dayLabel(t.date)}</p>
+      <p class="hint">${t.type === 'in' ? 'Only a parent can change money that came in.' : 'You can only change a spend for 10 minutes after adding it. Ask a parent if something is wrong.'}</p>
+      <button class="btn btn-g btn-w" data-action="close">OK</button>`);
   }
 
   // budget alerts
@@ -643,7 +658,8 @@ const App = (() => {
   }
 
   // the "open this in BuckMe" page for iphone safari
-  function handoff(code, useHere) {
+  function handoff(code, useHere, fam) {
+    if (fam) return handoffFam(code, useHere);
     const o = Requests.decode(code);
     document.documentElement.classList.add('handoff-on');
     const el = document.createElement('div');
@@ -685,6 +701,42 @@ const App = (() => {
         copy.classList.add('done');
         el.querySelector('.ho-steps').classList.add('go');
       } catch (e) { copy.textContent = 'Couldn\'t copy, try again'; }
+    });
+    el.querySelector('#hoHere').addEventListener('click', () => { close(); useHere(); });
+    const add = el.querySelector('#hoAdd');
+    if (add) add.addEventListener('click', () => { close(); history.replaceState(null, '', location.pathname + '#home'); Landing.show(); });
+  }
+
+  // family links (pairing, allowance...) opened in a phone browser
+  function handoffFam(code, useHere) {
+    const o = Family.peek(code);
+    document.documentElement.classList.add('handoff-on');
+    const el = document.createElement('div');
+    el.className = 'handoff';
+    el.innerHTML = `
+      <div class="ho-in">
+        <span class="b-logo big">b</span>
+        <div class="ho-title">${o ? esc(o.title) : 'This link doesn\'t look right'}</div>
+        ${o && o.amount ? `<div class="ho-amt num">${money(o.amount)}</div>` : ''}
+        <div class="ho-note">${o ? esc(o.sub) : 'Ask them to send it again.'}</div>
+        ${o ? `<button class="btn btn-p btn-w ho-copy" id="hoCopy">Copy link</button>
+        <ol class="ho-steps">
+          <li><b>Tap Copy link</b> above</li>
+          <li>Open <b>BuckMe</b> from your home screen</li>
+          <li>Tap <b>Paste link</b> at the top</li>
+        </ol>
+        <div class="ho-new">
+          <div class="t2">Don't have BuckMe yet?</div>
+          <button class="btn btn-g btn-w" id="hoAdd">Get BuckMe</button>
+          <button class="land-skip" id="hoHere">Use it in the browser instead</button>
+        </div>` : '<button class="btn btn-p btn-w" id="hoHere">Open BuckMe</button>'}
+      </div>`;
+    document.body.appendChild(el);
+    const close = () => { el.remove(); document.documentElement.classList.remove('handoff-on'); };
+    const copy = el.querySelector('#hoCopy');
+    if (copy) copy.addEventListener('click', async () => {
+      try { await copyText(location.href); copy.textContent = 'Copied! Now open BuckMe'; copy.classList.add('done'); el.querySelector('.ho-steps').classList.add('go'); }
+      catch (e) { copy.textContent = 'Couldn\'t copy, try again'; }
     });
     el.querySelector('#hoHere').addEventListener('click', () => { close(); useHere(); });
     const add = el.querySelector('#hoAdd');
@@ -741,6 +793,8 @@ const App = (() => {
     try {
       if (navigator.clipboard && navigator.clipboard.readText) {
         const txt = await navigator.clipboard.readText();
+        const fc = Family.extract(txt);
+        if (fc && Family.parse(fc)) { closeSheet(); Family.handle(fc); return; }
         const o = Requests.extract(txt);
         if (o) { handleCode(o); return; }
       }
@@ -755,6 +809,8 @@ const App = (() => {
       const form = $('#f', root);
       form.addEventListener('submit', e => {
         e.preventDefault();
+        const fc = Family.extract(form.link.value);
+        if (fc && Family.parse(fc)) { closeSheet(); Family.handle(fc); return; }
         const o = Requests.extract(form.link.value);
         if (!o) return err(form, 'That doesn\'t look like a BuckMe link');
         handleCode(o);
@@ -938,13 +994,14 @@ const App = (() => {
   }
 
   // whats new
-  const VERSION = '3.0';
+  const VERSION = '3.1';
   function openWhatsNew() {
     openSheet(`
       ${head('What\'s new in BuckMe ' + VERSION)}
-      <p class="hint" style="margin:-6px 0 14px;text-align:left">New in 3.0: your profile, a login screen and profiles for everyone sharing a device. Plus everything from before:</p>
+      <p class="hint" style="margin:-6px 0 14px;text-align:left">New in 3.1: Kid mode. Plus everything from before:</p>
       <div class="list sheet-list">
         ${[
+          ['star', 'Kid mode', 'Kids learn to earn and save. Parents give allowance, set chores and add a savings match. Kids can\'t add money themselves.'],
           ['user', 'Your profile', 'Name, @username and a profile picture. Edit it at the top of More.'],
           ['lock', 'Login screen', 'BuckMe greets you every time it opens. Add a PIN or Face ID to lock it.'],
           ['owe', 'Profiles', 'Sharing a phone or PC? Everyone gets their own BuckMe. More, then Profiles.'],
@@ -1024,8 +1081,9 @@ const App = (() => {
         if (amount == null) return;
         Store.buckYourself(amount);
         closeSheet();
-        notify(moneyText(amount) + ' moved to Family Savings');
-        cheer('in');
+        const m = Family.applyMatch(amount);
+        notify(moneyText(amount) + ' moved to Family Savings' + (m ? '. Parent match +' + moneyText(m) + ' 🎉' : ''));
+        cheer(m ? 'goal' : 'in');
         if (!Store.state.target) setTimeout(openTarget, 300);
       });
     });
@@ -1217,7 +1275,26 @@ const App = (() => {
     const el = e.target.closest('[data-action]');
     if (!el) return;
     switch (el.dataset.action) {
-      case 'add-cash': closeSheet(); openTx('in'); break;
+      case 'add-cash': closeSheet(); if (Family.isKid()) Family.openAsk(); else openTx('in'); break;
+      case 'kid-chore': Family.choreDone(el.dataset.id); break;
+      case 'kid-badges': Family.openBadges(); break;
+      case 'kid-lessons': Family.openLessons(); break;
+      case 'kid-parent': Family.parentGate(Family.openParentPanel, 'Parent controls'); break;
+      case 'kid-pair': openPaste(); break;
+      case 'kid-paired': {
+        const k = Family.kid();
+        openSheet(`${head('Paired')}<p class="hint" style="text-align:left">This BuckMe is paired with <b>${esc(k.parentName)}</b>${k.parentUser ? ' (@' + esc(k.parentUser) + ')' : ''}. Money, chores and allowance only count when they come from them.</p>
+          <button class="btn btn-g btn-w" data-action="paste-request">Paste a link from ${esc(k.parentName)}</button>`);
+        break;
+      }
+      case 'kids': Family.openKids(); break;
+      case 'kid-allow': {
+        const k = Family.findKid(el.dataset.id);
+        if (k) Family.sendMoneyForm(k, { a: k.al.a, kind: 'allowance', n: 'Allowance' });
+        break;
+      }
+      case 'pp-give': case 'pp-chores': case 'pp-allowance': case 'pp-match': case 'pp-pin': case 'pp-off':
+        Family.pp(el.dataset.action); break;
       case 'spend': closeSheet(); openTx('out'); break;
       case 'pay': closeSheet(); openPay(); break;
       case 'buck': closeSheet(); openBuck(); break;
@@ -1225,6 +1302,7 @@ const App = (() => {
       case 'edit-tx': {
         const t = Store.state.tx.find(x => x.id === el.dataset.id);
         if (!t) break;
+        if (!Family.canEditTx(t) && !MOVES.includes(t.cat)) { openReadOnly(t); break; }
         if (t.cat === 'pay') openPay(t);
         else if (t.cat === 'savings' || t.cat === 'from_savings') openSavingsTx(t);
         else openTx(t.type, t);
@@ -1247,13 +1325,13 @@ const App = (() => {
         break;
       case 'install': install(); break;
       case 'export': exportData(); break;
-      case 'import': fileIn.click(); break;
-      case 'reset': openReset(); break;
+      case 'import': if (Family.isKid()) { Family.parentGate(() => { fileIn.click(); }); break; } fileIn.click(); break;
+      case 'reset': if (Family.isKid()) { Family.parentGate(() => { openReset(); }); break; } openReset(); break;
       case 'close': closeSheet(); break;
       case 'owed': openOwed(); break;
       case 'you-owe': openYouOwe(); break;
       case 'edit-profile': Flow.editProfile(); break;
-      case 'profiles': Flow.manageProfiles(); break;
+      case 'profiles': if (Family.isKid()) { Family.parentGate(() => { Flow.manageProfiles(); }); break; } Flow.manageProfiles(); break;
       case 'logout': Flow.logout(); break;
       case 'ask': closeSheet(); Ask.open(openSheet); break;
       case 'send-request': openRequestShare(el.dataset.id); break;
@@ -1276,8 +1354,8 @@ const App = (() => {
         if (Store.owed().length) openOwed(); else closeSheet();
         break;
       }
-      case 'repeats': openRepeats(); break;
-      case 'new-repeat': openRepeatForm(); break;
+      case 'repeats': if (Family.isKid()) { Family.parentGate(() => { openRepeats(); }); break; } openRepeats(); break;
+      case 'new-repeat': if (Family.isKid()) { Family.parentGate(() => { openRepeatForm(); }); break; } openRepeatForm(); break;
       case 'edit-repeat': {
         const r = Store.state.repeats.find(x => x.id === el.dataset.id);
         if (r) openRepeatForm(r);
@@ -1319,7 +1397,7 @@ const App = (() => {
     const typing = /^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement.tagName);
     if (typing || e.ctrlKey || e.metaKey || e.altKey || !sheet.hidden) return;
     const k = e.key.toLowerCase();
-    if (k === 'a') { e.preventDefault(); openTx('in'); }
+    if (k === 'a') { e.preventDefault(); if (Family.isKid()) Family.openAsk(); else openTx('in'); }
     else if (k === 's') { e.preventDefault(); openTx('out'); }
     else if (k === 'p') { e.preventDefault(); openPay(); }
     else if (k === 'b') { e.preventDefault(); openBuck(); }
@@ -1347,6 +1425,7 @@ const App = (() => {
 
     const params = new URLSearchParams(location.search);
     const code = params.get('r');
+    const fcode = params.get('f');
     const shortcut = params.get('new');
 
     // runs once theyre in (after landing / setup / login)
@@ -1355,9 +1434,13 @@ const App = (() => {
       if (code) {
         history.replaceState(null, '', location.pathname + (location.hash || '#home'));
         setTimeout(() => handleCode(Requests.decode(code)), 300);
+      } else if (fcode) {
+        history.replaceState(null, '', location.pathname + (location.hash || '#home'));
+        setTimeout(() => Family.handle(fcode), 300);
       } else if (shortcut) {
         history.replaceState(null, '', location.pathname + location.hash);
-        if (shortcut === 'in' || shortcut === 'out') openTx(shortcut);
+        if (shortcut === 'in' && Family.isKid()) Family.openAsk();
+        else if (shortcut === 'in' || shortcut === 'out') openTx(shortcut);
         else if (shortcut === 'buck') openBuck();
         else if (shortcut === 'ask') Ask.open(openSheet);
       }
@@ -1365,15 +1448,15 @@ const App = (() => {
       const due = Store.runRepeats();
       if (due) setTimeout(() => notify(due + (due === 1 ? ' repeat was' : ' repeats were') + ' added'), 500);
       // show whats new once (only for people who already used it)
-      if (Store.state.seen < 6) {
+      if (Store.state.seen < 7) {
         const old = Store.state.tx.length > 0;
-        Store.set('seen', 6);
-        if (old && !code && !shortcut) setTimeout(() => { if (sheet.hidden) openWhatsNew(); }, 700);
+        Store.set('seen', 7);
+        if (old && !code && !fcode && !shortcut) setTimeout(() => { if (sheet.hidden) openWhatsNew(); }, 700);
       }
     };
 
     Lock.init();
-    Flow.begin({ code, ready });
+    Flow.begin({ code: code || fcode, fam: !code && !!fcode, ready });
 
     // phone home screen app gets a paste button at the top
     if (Flow.isMobile && isInstalled()) $('#pasteTop').hidden = false;
@@ -1391,7 +1474,7 @@ const App = (() => {
   }
 
   return { activity, isInstalled, start, VERSION, hasUpdate: () => !!waitingSW,
-    openSheet, closeSheet, notify, render, handoff, promptInstall };
+    openSheet, closeSheet, notify, render, handoff, promptInstall, cheer, shareLink, copyText };
 })();
 
 App.start();

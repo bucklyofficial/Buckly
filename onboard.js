@@ -35,7 +35,7 @@ const Flow = (() => {
     ready = opts.ready || ready;
     const browserOK = ss.get('buckme:browser') === '1';
     if (isMobile && !isInstalled() && !browserOK) {
-      if (opts.code) App.handoff(opts.code, () => { ss.set('buckme:browser', '1'); enterApp(); });
+      if (opts.code) App.handoff(opts.code, () => { ss.set('buckme:browser', '1'); enterApp(); }, opts.fam);
       else Landing.show();
       return;
     }
@@ -85,7 +85,7 @@ const Flow = (() => {
         <div class="pin-title" style="font-size:24px;margin-bottom:22px">Who's using BuckMe?</div>
         <div class="pick-grid">
           ${Profiles.all().map(p => `<button class="pick" data-id="${esc(p.id)}">${Profiles.avatarHTML(p, 'mid')}
-            <span class="pick-n">${esc(p.name || 'New profile')}</span>${Profiles.hasPin(p) ? '<span class="pick-l">🔒</span>' : ''}</button>`).join('')}
+            <span class="pick-n">${esc(p.name || 'New profile')}</span>${p.kind === 'kid' ? '<span class="pick-k">Kid</span>' : ''}${Profiles.hasPin(p) ? '<span class="pick-l">🔒</span>' : ''}</button>`).join('')}
           <button class="pick" data-id="__add"><span class="pav mid pav-add">+</span><span class="pick-n">Add profile</span></button>
         </div>
       </div>`);
@@ -248,14 +248,20 @@ const Setup = (() => {
   let el = null;
   let step = 0;
   let draft = null;
-  const STEPS = 6;
+  let applied = false;
+  // adults: money step. kids: parent step instead
+  const order = () => ['welcome', 'who', 'profile', 'look', draft.kind === 'kid' ? 'parent' : 'money', 'lock', 'done'];
+  const STEPS = 7;
+  const at = () => order()[step];
 
   function show() {
     const me = Profiles.current();
     const s = Store.state;
     draft = {
+      kind: me.kind || (s.kid ? 'kid' : 'adult'),
       name: me.name || s.name || '', username: me.username || '', avatar: { ...(me.avatar || {}) },
-      start: '', payAmt: '', payEvery: 'month', payNext: '', goal: '', budget: ''
+      start: '', payAmt: '', payEvery: 'month', payNext: '', goal: '', budget: '',
+      kidMode: 'device', ppin: '', pair: null, kidStart: ''
     };
     step = 0;
     applied = false;
@@ -267,7 +273,7 @@ const Setup = (() => {
 
   function head(title, sub) {
     return `<div class="ob-head">
-      ${step > 0 && step < STEPS - 1 ? '<button class="ob-back" data-ob="back" aria-label="Back">‹</button>' : '<span></span>'}
+      ${step > 0 && at() !== 'done' ? '<button class="ob-back" data-ob="back" aria-label="Back">‹</button>' : '<span></span>'}
       <div class="ob-dots">${Array.from({ length: STEPS }, (_, i) => `<i class="${i <= step ? 'on' : ''}"></i>`).join('')}</div>
       <span></span>
     </div>
@@ -276,58 +282,98 @@ const Setup = (() => {
 
   function paint() {
     let html = '';
-    if (step === 0) {
-      html = `<div class="ob-hero">
-        <span class="b-logo huge">b</span>
-        <div class="ob-title">Welcome to BuckMe</div>
-        <div class="ob-sub">Let's set up your account. It takes a minute, and everything stays on this ${Flow.isMobile ? 'phone' : 'device'}. No email, no sign up.</div>
-        <button class="btn btn-p btn-w ob-next" data-ob="next">Get started</button>
-        ${Profiles.all().length > 1 ? '<button class="pin-forgot" data-ob="profiles">Switch profile</button>' : ''}
-      </div>`;
-    } else if (step === 1) {
-      html = `${head('Your profile', 'This is how you show up on your card and on request links.')}
-        <div id="avEd"></div>
-        <form id="obF" novalidate>${Flow.nameFields(draft)}<p class="err" hidden></p>
-          <button class="btn btn-p btn-w ob-next" type="submit">Continue</button></form>`;
-    } else if (step === 2) {
-      const s = Store.state;
-      const curs = ['$', '€', '£', '¥', '₹', '₦', 'R$', '₩'];
-      html = `${head('Make it yours', 'You can change these any time in More.')}
-        <span class="fl">App colour</span>
-        <div class="ob-acc">${Object.keys(ACCENTS).map(k => `<button type="button" class="av-col ${s.accent === k ? 'on' : ''}" data-acc="${k}" style="background:${ACCENTS[k][0]}" aria-label="${k}"></button>`).join('')}</div>
-        <span class="fl">Theme</span>
-        <div class="seg seg3" id="obTheme">${[['dark', 'Dark'], ['light', 'Light'], ['auto', 'Match device']].map(([k, l]) => `<button type="button" class="${s.theme === k ? 'on' : ''}" data-th="${k}">${l}</button>`).join('')}</div>
-        <span class="fl" style="margin-top:16px;display:block">Currency</span>
-        <div class="curs">${curs.map(c => `<button type="button" class="${s.currency === c ? 'on' : ''}" data-cur="${esc(c)}">${esc(c)}</button>`).join('')}</div>
-        <button class="btn btn-p btn-w ob-next" data-ob="next">Continue</button>`;
-    } else if (step === 3) {
-      const cur = esc(Store.state.currency);
-      html = `${head('Your money', 'All optional. Skip anything you want.')}
-        <form id="obF" novalidate>
-          <label class="field"><span class="fl">How much do you have right now?</span><div class="u-wrap"><span>${cur}</span><input name="start" inputmode="decimal" placeholder="0.00" value="${esc(draft.start)}"></div></label>
-          <label class="field"><span class="fl">How much do you get paid?</span><div class="u-wrap"><span>${cur}</span><input name="payAmt" inputmode="decimal" placeholder="0.00" value="${esc(draft.payAmt)}"></div></label>
-          <div class="seg seg3" id="obEvery">${[['week', 'Weekly'], ['2week', 'Every 2 weeks'], ['month', 'Monthly']].map(([k, l]) => `<button type="button" class="${draft.payEvery === k ? 'on' : ''}" data-ev="${k}">${l}</button>`).join('')}</div>
-          <label class="field" style="margin-top:12px"><span class="fl">Next payday</span><input type="date" name="payNext" value="${esc(draft.payNext)}"></label>
-          <label class="field"><span class="fl">Savings goal (Family Savings)</span><div class="u-wrap"><span>${cur}</span><input name="goal" inputmode="decimal" placeholder="0.00" value="${esc(draft.goal)}"></div></label>
-          <label class="field"><span class="fl">Monthly spending budget</span><div class="u-wrap"><span>${cur}</span><input name="budget" inputmode="decimal" placeholder="0.00" value="${esc(draft.budget)}"></div></label>
-          <p class="err" hidden></p>
-          <button class="btn btn-p btn-w ob-next" type="submit">Continue</button>
-          <button class="btn btn-g btn-w" type="button" data-ob="skip">Skip</button>
-        </form>`;
-    } else if (step === 4) {
-      html = `${head('Lock it?', 'Set a PIN so nobody else can open your BuckMe. Optional.')}
-        ${Lock.isOn() ? `<div class="ob-ok">✓ PIN set</div><div id="obBio"></div>
-          <button class="btn btn-p btn-w ob-next" data-ob="next">Continue</button>
-          <button class="btn btn-g btn-w" data-ob="nopin">Remove PIN</button>`
-        : `<div class="sheet-pad" id="obPad"></div><button class="btn btn-g btn-w" data-ob="next">Skip for now</button>`}`;
-    } else {
-      html = `<div class="ob-hero">
-        <div class="confetti">${Array.from({ length: 28 }, (_, i) => `<i style="left:${(i * 37) % 100}%;animation-delay:${(i % 7) * 0.12}s;background:${['#8b3dff', '#ff3d8b', '#ffc23d', '#12c2ad', '#3d7bff'][i % 5]}"></i>`).join('')}</div>
-        <div class="ob-title">You're all set${draft.name ? ', ' + esc(draft.name.trim()) : ''}! 🎉</div>
-        <div class="ob-sub">Here's your card.</div>
-        <div class="ob-card">${cardHTML(Store.state.card)}</div>
-        <button class="btn btn-p btn-w ob-next" data-ob="finish">Open BuckMe</button>
-      </div>`;
+    const kid = draft.kind === 'kid';
+    const cur = esc(Store.state.currency);
+    switch (at()) {
+      case 'welcome':
+        html = `<div class="ob-hero">
+          <span class="b-logo huge">b</span>
+          <div class="ob-title">Welcome to BuckMe</div>
+          <div class="ob-sub">Let's set up your account. It takes a minute, and everything stays on this ${Flow.isMobile ? 'phone' : 'device'}. No email, no sign up.</div>
+          <button class="btn btn-p btn-w ob-next" data-ob="next">Get started</button>
+          ${Profiles.all().length > 1 ? '<button class="pin-forgot" data-ob="profiles">Switch profile</button>' : ''}
+        </div>`;
+        break;
+      case 'who':
+        html = `${head('Who\'s this BuckMe for?')}
+          <button class="who ${!kid ? 'on' : ''}" data-who="adult"><span class="who-i">🧑</span><div><div class="t1">Me</div><div class="t2">Track my own money</div></div></button>
+          <button class="who ${kid ? 'on' : ''}" data-who="kid"><span class="who-i">🧒</span><div><div class="t1">A kid</div><div class="t2">Kid mode: learn to earn and save. Only a parent can add money.</div></div></button>
+          <button class="btn btn-p btn-w ob-next" data-ob="next">Continue</button>`;
+        break;
+      case 'profile':
+        html = `${head(kid ? 'Kid\'s profile' : 'Your profile', 'This is how you show up on your card and on request links.')}
+          <div id="avEd"></div>
+          <form id="obF" novalidate>${Flow.nameFields(draft)}<p class="err" hidden></p>
+            <button class="btn btn-p btn-w ob-next" type="submit">Continue</button></form>`;
+        break;
+      case 'look': {
+        const s = Store.state;
+        const curs = ['$', '€', '£', '¥', '₹', '₦', 'R$', '₩'];
+        html = `${head('Make it yours', 'You can change these any time in More.')}
+          <span class="fl">App colour</span>
+          <div class="ob-acc">${Object.keys(ACCENTS).map(k => `<button type="button" class="av-col ${s.accent === k ? 'on' : ''}" data-acc="${k}" style="background:${ACCENTS[k][0]}" aria-label="${k}"></button>`).join('')}</div>
+          <span class="fl">Theme</span>
+          <div class="seg seg3" id="obTheme">${[['dark', 'Dark'], ['light', 'Light'], ['auto', 'Match device']].map(([k, l]) => `<button type="button" class="${s.theme === k ? 'on' : ''}" data-th="${k}">${l}</button>`).join('')}</div>
+          <span class="fl" style="margin-top:16px;display:block">Currency</span>
+          <div class="curs">${curs.map(c => `<button type="button" class="${s.currency === c ? 'on' : ''}" data-cur="${esc(c)}">${esc(c)}</button>`).join('')}</div>
+          <button class="btn btn-p btn-w ob-next" data-ob="next">Continue</button>`;
+        break;
+      }
+      case 'money':
+        html = `${head('Your money', 'All optional. Skip anything you want.')}
+          <form id="obF" novalidate>
+            <label class="field"><span class="fl">How much do you have right now?</span><div class="u-wrap"><span>${cur}</span><input name="start" inputmode="decimal" placeholder="0.00" value="${esc(draft.start)}"></div></label>
+            <label class="field"><span class="fl">How much do you get paid?</span><div class="u-wrap"><span>${cur}</span><input name="payAmt" inputmode="decimal" placeholder="0.00" value="${esc(draft.payAmt)}"></div></label>
+            <div class="seg seg3" id="obEvery">${[['week', 'Weekly'], ['2week', 'Every 2 weeks'], ['month', 'Monthly']].map(([k, l]) => `<button type="button" class="${draft.payEvery === k ? 'on' : ''}" data-ev="${k}">${l}</button>`).join('')}</div>
+            <label class="field" style="margin-top:12px"><span class="fl">Next payday</span><input type="date" name="payNext" value="${esc(draft.payNext)}"></label>
+            <label class="field"><span class="fl">Savings goal (Family Savings)</span><div class="u-wrap"><span>${cur}</span><input name="goal" inputmode="decimal" placeholder="0.00" value="${esc(draft.goal)}"></div></label>
+            <label class="field"><span class="fl">Monthly spending budget</span><div class="u-wrap"><span>${cur}</span><input name="budget" inputmode="decimal" placeholder="0.00" value="${esc(draft.budget)}"></div></label>
+            <p class="err" hidden></p>
+            <button class="btn btn-p btn-w ob-next" type="submit">Continue</button>
+            <button class="btn btn-g btn-w" type="button" data-ob="skip">Skip</button>
+          </form>`;
+        break;
+      case 'parent':
+        html = `${head('Parent setup', 'A parent controls the money in Kid mode. Kids can\'t add money themselves.')}
+          <div class="seg" id="kmode"><button type="button" class="${draft.kidMode === 'device' ? 'on' : ''}" data-km="device">Parent uses this ${Flow.isMobile ? 'phone' : 'device'}</button><button type="button" class="${draft.kidMode === 'paired' ? 'on' : ''}" data-km="paired">Kid has own phone</button></div>
+          <div style="height:14px"></div>
+          ${draft.kidMode === 'device' ? (draft.ppin ? `
+            <div class="ob-ok">✓ Parent PIN set</div>
+            <label class="field"><span class="fl">Starting money (optional)</span><div class="u-wrap"><span>${cur}</span><input name="kidStart" inputmode="decimal" placeholder="0.00" value="${esc(draft.kidStart)}"></div></label>
+            <p class="hint" style="text-align:left;margin:0 0 14px">Chores, allowance and parent match are in <b>Parent controls</b> once you're in.</p>
+            <button class="btn btn-p btn-w ob-next" data-ob="next">Continue</button>
+            <button class="btn btn-g btn-w" data-ob="reppin">Change Parent PIN</button>`
+          : `<p class="hint" style="text-align:left;margin:0 0 6px"><b>Parent:</b> pick a Parent PIN. Your kid shouldn't know it. It's needed to give money or change settings.</p>
+            <div class="sheet-pad" id="ppPad"></div>`)
+          : (draft.pair ? `
+            <div class="ob-ok">✓ Paired with ${esc(draft.pair.pn || 'parent')}</div>
+            <button class="btn btn-p btn-w ob-next" data-ob="next">Continue</button>`
+          : `<ol class="get-steps small" style="margin:0 0 16px">
+              <li><span class="gs-n">1</span><div><b>Parent:</b> in your BuckMe go to More, then <b>Your kids</b>, then <b>Add a kid</b></div></li>
+              <li><span class="gs-n">2</span><div>Send the pairing link to this phone</div></li>
+              <li><span class="gs-n">3</span><div>Copy it and paste it here</div></li>
+            </ol>
+            <label class="field"><span class="fl">Pairing link</span><input name="pairLink" autocomplete="off" placeholder="https://..."></label>
+            <p class="err" hidden></p>
+            <button class="btn btn-p btn-w" data-ob="pair">Pair</button>
+            <button class="btn btn-g btn-w" data-ob="pastepair">Paste from clipboard</button>
+            <button class="land-skip" data-ob="next">Pair later</button>`)}`;
+        break;
+      case 'lock':
+        html = `${head(kid ? 'Lock it?' : 'Lock it?', kid ? 'Your own PIN to open BuckMe (different from the Parent PIN). Optional.' : 'Set a PIN so nobody else can open your BuckMe. Optional.')}
+          ${Lock.isOn() ? `<div class="ob-ok">✓ PIN set</div><div id="obBio"></div>
+            <button class="btn btn-p btn-w ob-next" data-ob="next">Continue</button>
+            <button class="btn btn-g btn-w" data-ob="nopin">Remove PIN</button>`
+          : `<div class="sheet-pad" id="obPad"></div><button class="btn btn-g btn-w" data-ob="next">Skip for now</button>`}`;
+        break;
+      default:
+        html = `<div class="ob-hero">
+          <div class="confetti">${Array.from({ length: 28 }, (_, i) => `<i style="left:${(i * 37) % 100}%;animation-delay:${(i % 7) * 0.12}s;background:${['#8b3dff', '#ff3d8b', '#ffc23d', '#12c2ad', '#3d7bff'][i % 5]}"></i>`).join('')}</div>
+          <div class="ob-title">You're all set${draft.name ? ', ' + esc(draft.name.trim()) : ''}! 🎉</div>
+          <div class="ob-sub">${kid ? 'Here\'s your BuckMe Junior card. Do chores, save up and unlock new cards!' : 'Here\'s your card.'}</div>
+          <div class="ob-card">${cardHTML(Store.state.card)}</div>
+          <button class="btn btn-p btn-w ob-next" data-ob="finish">Open BuckMe</button>
+        </div>`;
     }
     el.innerHTML = `<div class="ob-in">${html}</div>`;
     el.scrollTop = 0;
@@ -346,19 +392,43 @@ const Setup = (() => {
     return '';
   }
 
+  function tryPair(text) {
+    const code = Family.extract(text);
+    const p = code && Family.parse(code);
+    if (!p || p.inner.t !== 'pair' || !p.inner.pk) { err('That doesn\'t look like a pairing link. Ask your parent to send it again.'); return; }
+    draft.pair = p.inner;
+    paint();
+  }
+
+  function go(n) {
+    // leaving the last step before "done" saves everything
+    if (at() === 'lock' && n > 0) apply();
+    step += n;
+    paint();
+  }
+
   function wire() {
-    el.onclick = e => {
+    el.onclick = async e => {
       const b = e.target.closest('[data-ob]');
       if (b) {
         const a = b.dataset.ob;
-        if (a === 'next') { if (step === 4) apply(); step++; paint(); }
-        else if (a === 'back') { step--; paint(); }
-        else if (a === 'skip') { draft.start = draft.payAmt = draft.goal = draft.budget = ''; step++; paint(); }
+        if (a === 'next') go(1);
+        else if (a === 'back') go(-1);
+        else if (a === 'skip') { draft.start = draft.payAmt = draft.goal = draft.budget = ''; go(1); }
         else if (a === 'finish') finish();
         else if (a === 'profiles') { el.remove(); el = null; Flow.picker(); }
         else if (a === 'nopin') { Lock.off(); paint(); }
+        else if (a === 'reppin') { draft.ppin = ''; paint(); }
+        else if (a === 'pair') tryPair(el.querySelector('input[name=pairLink]').value);
+        else if (a === 'pastepair') {
+          try { tryPair(await navigator.clipboard.readText()); } catch (er) { err('Couldn\'t read the clipboard. Paste it in the box instead.'); }
+        }
         return;
       }
+      const w = e.target.closest('[data-who]');
+      if (w) { draft.kind = w.dataset.who; paint(); return; }
+      const km = e.target.closest('[data-km]');
+      if (km) { const ks = el.querySelector('input[name=kidStart]'); if (ks) draft.kidStart = ks.value; draft.kidMode = km.dataset.km; paint(); return; }
       const acc = e.target.closest('[data-acc]');
       if (acc) { Store.state.accent = acc.dataset.acc; applyTheme(); paint(); return; }
       const th = e.target.closest('[data-th]');
@@ -373,35 +443,50 @@ const Setup = (() => {
         paint();
       }
     };
+    el.oninput = e => { if (e.target.name === 'kidStart') draft.kidStart = e.target.value; };
 
-    if (step === 1) {
+    const st = at();
+    if (st === 'profile') {
       const ed = Flow.avatarEditor(el.querySelector('#avEd'), draft);
       Flow.wireNameFields(el, draft, () => ed.refresh());
       el.querySelector('#obF').addEventListener('submit', e => {
         e.preventDefault();
         const bad = Flow.checkNames(draft);
         if (bad) return err(bad);
-        step++;
-        paint();
+        go(1);
       });
       if (!Flow.isMobile) setTimeout(() => { const i = el && el.querySelector('input[name=pname]'); if (i) i.focus(); }, 60);
     }
-    if (step === 3) {
+    if (st === 'money') {
       el.querySelector('#obF').addEventListener('submit', e => {
         e.preventDefault();
         const bad = readMoney(e.target);
         if (bad) return err(bad);
-        step++;
-        paint();
+        go(1);
       });
     }
-    if (step === 4) {
+    if (st === 'parent' && draft.kidMode === 'device' && !draft.ppin) {
+      let first = null;
+      const p = Lock.pad(el.querySelector('#ppPad'), {
+        title: 'Parent PIN',
+        sub: 'Pick 4 digits',
+        done: async v => {
+          if (!first) { first = v; p.setSub('One more time'); return true; }
+          if (v !== first) { first = null; p.setSub('Didn\'t match, try again'); return false; }
+          p.stop();
+          draft.ppin = v;
+          paint();
+          return true;
+        }
+      });
+    }
+    if (st === 'lock') {
       const padBox = el.querySelector('#obPad');
       if (padBox) {
         let first = null;
         const p = Lock.pad(padBox, {
           title: 'Pick a 4 digit PIN',
-          sub: 'Don\'t use your bank card PIN',
+          sub: draft.kind === 'kid' ? 'Not the same as the Parent PIN' : 'Don\'t use your bank card PIN',
           done: async v => {
             if (!first) { first = v; p.setSub('Type it one more time'); return true; }
             if (v !== first) { first = null; p.setSub('Didn\'t match. Pick a PIN again'); return false; }
@@ -427,24 +512,34 @@ const Setup = (() => {
   }
 
   // save everything (runs right before the "all set" card so it shows ur real name + balance)
-  let applied = false;
   function apply() {
     if (applied) return;
     applied = true;
     const name = draft.name.trim().slice(0, 24);
-    Profiles.update({ name, username: draft.username, avatar: draft.avatar, setup: true });
+    const kid = draft.kind === 'kid';
+    Profiles.update({ name, username: draft.username, avatar: draft.avatar, setup: true, kind: kid ? 'kid' : 'adult' });
     const s = Store.state;
     s.name = name;
-    const start = toCents(draft.start);
-    if (start > 0) s.tx.push({ id: uid(), created: Date.now(), type: 'in', cat: 'deposit', amount: start, note: 'Starting balance', to: '', date: todayISO(), owed: false, repaid: false, rep: '', of: '', pot: '', receipt: false });
-    const pay = toCents(draft.payAmt);
-    if (pay > 0 && draft.payNext) s.repeats.push({ id: uid(), kind: 'in', amount: pay, cat: 'paycheck', note: 'Paycheck', to: '', every: draft.payEvery, next: draft.payNext, day: Number(draft.payNext.slice(8)) });
-    const goal = toCents(draft.goal);
-    if (goal > 0) s.target = goal;
-    const budget = toCents(draft.budget);
-    if (budget > 0) s.budget = budget;
+    const mk = (type, cat, amount, note) => s.tx.push({ id: uid(), created: Date.now(), type, cat, amount, note, to: '', date: todayISO(), owed: false, repaid: false, rep: '', of: '', pot: '', receipt: false });
+    if (kid) {
+      s.kid = Family.newKidState();
+      s.kid.mode = draft.kidMode;
+      const ks = toCents(draft.kidStart);
+      if (draft.kidMode === 'device' && ks > 0) mk('in', 'gift', ks, 'Starting money');
+    } else {
+      const start = toCents(draft.start);
+      if (start > 0) mk('in', 'deposit', start, 'Starting balance');
+      const pay = toCents(draft.payAmt);
+      if (pay > 0 && draft.payNext) s.repeats.push({ id: uid(), kind: 'in', amount: pay, cat: 'paycheck', note: 'Paycheck', to: '', every: draft.payEvery, next: draft.payNext, day: Number(draft.payNext.slice(8)) });
+      const goal = toCents(draft.goal);
+      if (goal > 0) s.target = goal;
+      const budget = toCents(draft.budget);
+      if (budget > 0) s.budget = budget;
+    }
     s.seen = 99;
     Store.set('name', name);
+    if (kid && draft.kidMode === 'device' && draft.ppin) Family.setParentPin(draft.ppin);
+    if (kid && draft.kidMode === 'paired' && draft.pair) Family.pairWith(draft.pair);
     Store.runRepeats();
   }
 
