@@ -1,7 +1,7 @@
-// BuckMe - © 2026 SamzyHimself. All rights reserved.
+// BuckMe - © 2026 BuckMe. All rights reserved.
 // offline stuff
 // CHANGE VERSION EVERY UPDATE or phones keep the old one
-const VERSION = 'buckme-v17';
+const VERSION = 'buckme-v18';
 const SHELL = [
   './',
   './index.html',
@@ -19,7 +19,13 @@ const SHELL = [
   './icon-192.png',
   './icon-512.png',
   './icon-maskable-512.png',
-  './apple-touch-icon.png'
+  './apple-touch-icon.png',
+  './inter-400.woff2',
+  './inter-500.woff2',
+  './inter-600.woff2',
+  './inter-700.woff2',
+  './inter-800.woff2',
+  './inter-900.woff2'
 ];
 
 self.addEventListener('install', e => {

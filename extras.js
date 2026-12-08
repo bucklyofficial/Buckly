@@ -1,4 +1,4 @@
-// BuckMe - © 2026 SamzyHimself. All rights reserved.
+// BuckMe - © 2026 BuckMe. All rights reserved.
 // receipts, share images, wrapped
 
 // receipt photos live in the browsers database, not in backups (they'd make the file huge)

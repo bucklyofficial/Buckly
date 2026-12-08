@@ -1,4 +1,4 @@
-// BuckMe - © 2026 SamzyHimself. All rights reserved.
+// BuckMe - © 2026 BuckMe. All rights reserved.
 // profiles (like netflix). every profile has its own money, pin and receipts, all on this device only
 
 // keep the app hidden until we know what to show (landing, setup, login...)

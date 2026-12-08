@@ -1,4 +1,4 @@
-// BuckMe - © 2026 SamzyHimself. All rights reserved.
+// BuckMe - © 2026 BuckMe. All rights reserved.
 // all the screens
 
 const ICON = {
@@ -464,7 +464,7 @@ const Views = {
             ${p.target ? `<div class="bar mini-bar"><i style="width:${pc}%"></i></div>` : ''}</div>
           <span class="rv num">${money(p.saved)}</span>${CHEV}
         </button>`;
-      }).join('')}</div>` : `<div class="list"><div class="empty">Saving for something on the side? Make a pot like "New whip" or "Vice City trip".</div></div>`}`;
+      }).join('')}</div>` : `<div class="list"><div class="empty">Saving for something on the side? Make a pot like "New car" or "Summer trip".</div></div>`}`;
 
     return `<div class="save-grid"><div>${hero}${goals}${pots}</div><div>${perks}</div></div>`;
   },
@@ -538,9 +538,10 @@ const Views = {
         </div>
 
         <p class="about">
-          Fan-made, inspired by BuckMe from GTA VI. Not affiliated with Rockstar Games or Take-Two.<br>
-          Created by <a href="https://x.com/SamzyHimself" target="_blank" rel="noopener">SamzyHimself</a><br>
-          © 2026 SamzyHimself. All rights reserved.
+          <b>BuckMe</b> · Spend smarter. Save harder.<br>
+          BuckMe is a money tracking app, not a bank. It doesn't hold or move real money.<br>
+          <a href="https://x.com/BuckMeOfficial" target="_blank" rel="noopener">@BuckMeOfficial on X</a><br>
+          © 2026 BuckMe. All rights reserved.
         </p>
       </div>`;
   }

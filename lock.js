@@ -1,4 +1,4 @@
-// BuckMe - © 2026 SamzyHimself. All rights reserved.
+// BuckMe - © 2026 BuckMe. All rights reserved.
 // app lock: pin + face id / fingerprint
 // saved apart from the money data so backups dont carry ur pin to another device
 

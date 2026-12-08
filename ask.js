@@ -1,4 +1,4 @@
-// BuckMe - © 2026 SamzyHimself. All rights reserved.
+// BuckMe - © 2026 BuckMe. All rights reserved.
 // ask buckme: a chat that answers questions about ur money
 // not real ai, it matches what u type to questions it knows. all on the device
 
@@ -7,7 +7,7 @@ const Ask = (() => {
 
   // words people use for each category
   const CAT_WORDS = {
-    food: ['food', 'eat', 'eating', 'ate', 'restaurant', 'restaurants', 'takeout', 'lunch', 'dinner', 'breakfast', 'coffee', 'groceries', 'grocery', 'snacks', 'pizza', 'burger', 'burgers', 'fast food', 'cluckin'],
+    food: ['food', 'eat', 'eating', 'ate', 'restaurant', 'restaurants', 'takeout', 'lunch', 'dinner', 'breakfast', 'coffee', 'groceries', 'grocery', 'snacks', 'pizza', 'burger', 'burgers', 'fast food'],
     transport: ['transport', 'transportation', 'gas', 'fuel', 'uber', 'lyft', 'taxi', 'bus', 'train', 'car', 'parking', 'travel'],
     shopping: ['shopping', 'clothes', 'shoes', 'amazon', 'stuff', 'buying'],
     bills: ['bills', 'bill', 'rent', 'phone', 'internet', 'hydro', 'electricity', 'utilities', 'subscriptions', 'subscription'],

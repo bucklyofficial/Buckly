@@ -1,4 +1,4 @@
-// BuckMe - © 2026 SamzyHimself. All rights reserved.
+// BuckMe - © 2026 BuckMe. All rights reserved.
 // kid mode: parents give money, kids learn to earn + save
 // same device = parent PIN. kid's own phone = paired with the parent, money comes in signed links kids cant fake
 

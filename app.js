@@ -1,4 +1,4 @@
-// BuckMe - © 2026 SamzyHimself. All rights reserved.
+// BuckMe - © 2026 BuckMe. All rights reserved.
 const App = (() => {
   const $ = (sel, root = document) => root.querySelector(sel);
   const view = $('#view');
@@ -184,7 +184,7 @@ const App = (() => {
         <p class="err" hidden></p>
         <span class="fl">${type === 'in' ? 'Where\'s it from?' : 'What on?'}</span>
         <div class="cats" id="cats"></div>
-        <label class="field"><span class="fl">Note</span><input name="note" maxlength="60" placeholder="${type === 'in' ? 'e.g. Weekend shift' : 'e.g. Cluckin\' Bell'}" value="${editing ? esc(tx.note) : ''}"></label>
+        <label class="field"><span class="fl">Note</span><input name="note" maxlength="60" placeholder="${type === 'in' ? 'e.g. Weekend shift' : 'e.g. Coffee'}" value="${editing ? esc(tx.note) : ''}"></label>
         <label class="field"><span class="fl">Date</span><input type="date" name="date" value="${editing ? tx.date : todayISO()}"></label>
         <div id="rcpt" class="rcpt"></div>
         <button class="btn btn-p btn-w" type="submit">${editing ? 'Save' : type === 'in' ? 'Add Cash' : 'Add'}</button>
@@ -302,7 +302,7 @@ const App = (() => {
     openSheet(`
       ${head(editing ? 'Edit pot' : 'New savings pot')}
       <form id="f" novalidate>
-        <label class="field"><span class="fl">Name</span><input name="name" maxlength="30" placeholder="e.g. New whip, Vice City trip" value="${editing ? esc(p.name) : ''}" autofocus></label>
+        <label class="field"><span class="fl">Name</span><input name="name" maxlength="30" placeholder="e.g. New car, Summer trip" value="${editing ? esc(p.name) : ''}" autofocus></label>
         <span class="fl">Goal (optional)</span>
         ${amountInput(editing && p.target ? (p.target / 100).toFixed(2) : '', 'Goal amount').replace(' autofocus', '')}
         <p class="err" hidden></p>
@@ -397,7 +397,7 @@ const App = (() => {
 
   function openAccent() {
     const cur = Store.state.accent;
-    const names = { purple: 'BuckMe Purple', pink: 'Vice Pink', teal: 'Ocean Teal', orange: 'Sunset Orange', blue: 'Leonida Blue', green: 'Money Green' };
+    const names = { purple: 'BuckMe Purple', pink: 'Sunset Pink', teal: 'Ocean Teal', orange: 'Sunset Orange', blue: 'Ocean Blue', green: 'Money Green' };
     openSheet(`
       ${head('App colour')}
       <div class="accents">${Object.keys(ACCENTS).map(k => `
@@ -543,7 +543,7 @@ const App = (() => {
 
   // ur name goes in the link so they know who its from
   const nameField = () => Store.state.name ? '' : `
-    <label class="field"><span class="fl">Your name (so they know it's you)</span><input name="myname" maxlength="24" placeholder="e.g. Samzy" autofocus></label>`;
+    <label class="field"><span class="fl">Your name (so they know it's you)</span><input name="myname" maxlength="24" placeholder="e.g. Alex" autofocus></label>`;
   function takeName(root) {
     const f = root.querySelector('input[name=myname]');
     if (!f) return true;
@@ -994,7 +994,7 @@ const App = (() => {
   }
 
   // whats new
-  const VERSION = '3.1.1';
+  const VERSION = '3.2';
   function openWhatsNew() {
     openSheet(`
       ${head('What\'s new in BuckMe ' + VERSION)}
@@ -1147,7 +1147,7 @@ const App = (() => {
     openSheet(`
       ${head('Name on card')}
       <form id="f">
-        <label class="field"><input name="name" maxlength="24" placeholder="e.g. Lucia" value="${esc(Store.state.name)}" autofocus></label>
+        <label class="field"><input name="name" maxlength="24" placeholder="e.g. Alex" value="${esc(Store.state.name)}" autofocus></label>
         <button class="btn btn-p btn-w" type="submit">Save</button>
       </form>`, root => {
       $('#f', root).addEventListener('submit', e => {

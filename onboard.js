@@ -1,4 +1,4 @@
-// BuckMe - © 2026 SamzyHimself. All rights reserved.
+// BuckMe - © 2026 BuckMe. All rights reserved.
 // landing page, install gate, first time setup, login, profiles
 
 const Flow = (() => {
@@ -161,9 +161,9 @@ const Flow = (() => {
   // name + username fields, username max 15
   function nameFields(draft) {
     return `
-      <label class="field"><span class="fl">Name</span><input name="pname" maxlength="24" placeholder="e.g. Samzy" value="${esc(draft.name)}" autocomplete="off"></label>
+      <label class="field"><span class="fl">Name</span><input name="pname" maxlength="24" placeholder="e.g. Alex" value="${esc(draft.name)}" autocomplete="off"></label>
       <label class="field"><span class="fl">Username <span class="u-count" id="uCount">${draft.username.length}/${Profiles.USER_MAX}</span></span>
-        <div class="u-wrap"><span>@</span><input name="puser" maxlength="${Profiles.USER_MAX}" placeholder="samzy" value="${esc(draft.username)}" autocomplete="off" autocapitalize="none" spellcheck="false"></div>
+        <div class="u-wrap"><span>@</span><input name="puser" maxlength="${Profiles.USER_MAX}" placeholder="alex" value="${esc(draft.username)}" autocomplete="off" autocapitalize="none" spellcheck="false"></div>
         <span class="u-hint">Letters, numbers, _ and . only. Shows on request links.</span></label>`;
   }
 
@@ -575,13 +575,15 @@ const Setup = (() => {
 
 // ---------- landing page ----------
 const Landing = (() => {
+  const C = cls => `<div class="card ${cls}"><div class="card-top"><span class="b-logo">b</span><span class="card-tier">${CARDS[cls === 'standard' ? 'standard' : cls].tier}</span></div><div class="card-bot"><span></span><span>•••• 4471</span></div></div>`;
+
   function phoneMock() {
     return `<div class="mock">
       <div class="mock-in">
         <div class="mock-top"><span class="b-logo">b</span><b>BuckMe</b></div>
         <div class="card"><div class="card-top"><span class="b-logo">b</span><span class="card-tier">Standard Checking</span></div>
           <div class="card-bal"><div class="label">Checking Account</div><div class="num">$2,450.00</div></div>
-          <div class="card-bot"><span>LUCIA</span><span>•••• 4471</span></div></div>
+          <div class="card-bot"><span>ALEX</span><span>•••• 4471</span></div></div>
         <div class="mock-acts"><i>Add Cash</i><i>Spend</i><i>Pay</i><i class="on">Buck Yourself</i></div>
         <div class="mock-row"><span>Family Savings</span><b>$1,200</b></div>
         <div class="mock-bar"><i></i></div>
@@ -591,13 +593,28 @@ const Landing = (() => {
     </div>`;
   }
 
-  const FEATS = [
-    ['vault', 'Checking + Family Savings', 'Track your money and Buck Yourself into savings, just like the game.'],
-    ['star', 'Unlock cards', 'Hit savings goals to unlock Silver, Gold, Vice City and Premium cards.'],
-    ['chat', 'Ask BuckMe', '"How much did I spend on food?" Ask anything and get answers.'],
-    ['share', 'Request money', 'Send a link, it shows up in their BuckMe. They tap I paid, you get notified.'],
-    ['gift', 'BuckMe Wrapped', 'Your month or year in money, as swipeable cards you can share.'],
-    ['shield', 'Private by design', 'No email, no sign up. Everything stays on your phone. PIN + Face ID.']
+  const GRID = [
+    ['vault', 'Checking + Family Savings', 'See every buck in and out, and move money into savings with one tap.'],
+    ['pots', 'Savings pots', 'Save for the car, the trip or the new phone, each with its own goal.'],
+    ['repeat', 'Repeats', 'Bills, paychecks and subscriptions add themselves when they\'re due.'],
+    ['cal', 'Next 7 days', 'See what\'s coming and what you\'ll have left before payday.'],
+    ['chart', 'Budget alerts', 'A heads up at 80% of your budget, and another if you go over.'],
+    ['cam', 'Receipt photos', 'Snap a receipt and keep it with the purchase.'],
+    ['share', 'Request money', 'Send a link. It lands in their BuckMe. They tap I paid, you\'re notified.'],
+    ['owe', 'Who owes who', 'Track what friends owe you and what you owe them.'],
+    ['gift', 'BuckMe Wrapped', 'Your month or year in money, as swipeable cards.'],
+    ['chat', 'Ask BuckMe', 'Ask anything about your money in plain words.'],
+    ['sheet', 'Export anytime', 'Download everything as a spreadsheet for Excel or Google Sheets.'],
+    ['palette', 'Make it yours', 'Dark or light mode, six app colours and unlockable card designs.']
+  ];
+
+  const FAQ = [
+    ['Is BuckMe a bank?', 'No. BuckMe is a money tracking app. It doesn\'t hold, move or store real money. You add what comes in and goes out, and BuckMe keeps score, plans ahead and helps you save.'],
+    ['Is it really free?', 'Yes. No subscriptions, no ads and nothing to unlock with a credit card.'],
+    ['Where is my data stored?', 'Only on your device. There\'s no account server, so nothing you enter is uploaded, shared or sold. You can download a backup any time.'],
+    ['Does it work on iPhone, Android and PC?', 'Yes. Install it to your home screen on iPhone or Android, or use it on any computer. It works offline once installed.'],
+    ['Can my kids use it?', 'Yes. Kid mode lets kids track chores, allowance and savings, while only a parent can add money, either on the same device with a Parent PIN or from the parent\'s own phone.'],
+    ['What happens if I get a new phone?', 'Use Back Up in BuckMe to download a backup file, then Restore it on your new phone.']
   ];
 
   // phone browser = install first. pc or already installed = just make an account
@@ -607,7 +624,7 @@ const Landing = (() => {
     if (!needInstall()) {
       return `<div class="get-box">
         <div class="get-t">Create your account</div>
-        <p>${Flow.isMobile ? 'Takes a minute.' : 'BuckMe works right here on your computer too. Or open this page on your phone to install it there.'} No email, nothing leaves your ${Flow.isMobile ? 'phone' : 'device'}.</p>
+        <p>${Flow.isMobile ? 'Takes about a minute.' : 'BuckMe works right here on your computer. Or open this page on your phone to install it there.'} No email needed.</p>
         <button class="btn btn-p btn-w" data-land="open">Create account</button>
       </div>`;
     }
@@ -630,7 +647,7 @@ const Landing = (() => {
     }
     return `<div class="get-box">
       <div class="get-t">Install BuckMe</div>
-      <p>It installs like a normal app, no app store needed.</p>
+      <p>Installs like a normal app, no app store needed.</p>
       <button class="btn btn-p btn-w" data-land="install">Install BuckMe</button>
       <ol class="get-steps small" id="manualSteps" hidden>
         <li><span class="gs-n">1</span><div>Tap the <b>⋮</b> menu in your browser</div></li>
@@ -640,48 +657,179 @@ const Landing = (() => {
     </div>`;
   }
 
+  const check = '<svg viewBox="0 0 24 24"><path d="m5 12 5 5 9-10"/></svg>';
+  const bullets = list => `<ul class="lp-list">${list.map(x => `<li>${check}<span>${x}</span></li>`).join('')}</ul>`;
+
   function show() {
     document.documentElement.classList.add('locked');
+    const ctaAct = needInstall() ? 'get' : 'open';
+    const ctaTxt = needInstall() ? 'Get BuckMe' : 'Create account';
     const el = document.createElement('div');
     el.className = 'landing';
     el.innerHTML = `
       <header class="land-nav">
         <div class="brand"><span class="b-logo">b</span><span class="brand-name">BuckMe</span></div>
-        <button class="btn btn-p land-cta" data-land="${needInstall() ? 'get' : 'open'}">${needInstall() ? 'Get the app' : 'Create account'}</button>
+        <nav class="lp-links"><a data-go="features">Features</a><a data-go="families">Families</a><a data-go="privacy">Privacy</a><a data-go="faq">FAQ</a></nav>
+        <button class="btn btn-p land-cta" data-land="${ctaAct}">${needInstall() ? 'Get the app' : 'Create account'}</button>
       </header>
+
       <section class="land-hero">
         <div class="land-copy">
-          <div class="land-kick">Free · Fan-made · Inspired by GTA VI</div>
-          <h1 class="land-h1">Your money.<br><span>Vice City style.</span></h1>
-          <p class="land-p">BuckMe is the bank app from GTA 6, made real. Track what you spend, Buck Yourself into Family Savings, unlock new cards and ask BuckMe anything about your money.</p>
+          <div class="lp-pill"><span>New</span>Kid mode is here</div>
+          <h1 class="land-h1">Spend smarter.<br><span>Save harder.</span></h1>
+          <p class="land-p">BuckMe is the free money app that makes saving feel like a game. Track every buck, grow your Family Savings, unlock new cards and teach your kids to save. No sign-up needed.</p>
           <div class="land-btns">
-            <button class="btn btn-p" data-land="${needInstall() ? 'get' : 'open'}">${needInstall() ? 'Get BuckMe' : 'Create account'}</button>
-            <button class="btn btn-g" data-land="feats">See what it does</button>
+            <button class="btn btn-p" data-land="${ctaAct}">${ctaTxt}</button>
+            <button class="btn btn-g" data-go="features">See features</button>
           </div>
-          <div class="land-mini">No email · No sign up · Nothing leaves your ${Flow.isMobile ? 'phone' : 'device'}</div>
+          <div class="lp-trust">${['Free forever', 'No sign-up', 'No ads', 'Works offline'].map(x => `<span>${check}${x}</span>`).join('')}</div>
         </div>
         ${phoneMock()}
       </section>
-      <section class="land-feats" id="feats">
-        ${FEATS.map(([i, t, d]) => `<div class="feat"><span class="ri">${ic(i)}</span><div class="t1">${t}</div><div class="t2">${d}</div></div>`).join('')}
+
+      <section class="lp-band">
+        <div><b>$0</b><span>Forever free</span></div>
+        <div><b>0</b><span>Ads or trackers</span></div>
+        <div><b>100%</b><span>On your device</span></div>
+        <div><b>3</b><span>iPhone · Android · PC</span></div>
       </section>
+
+      <section class="lp-sec lp-split" id="features">
+        <div class="lp-copy">
+          <div class="lp-kick">Family Savings</div>
+          <h2>Save like it's a game.</h2>
+          <p>Tap <b>Buck Yourself</b> to move money into Family Savings. Hit your goals to unlock Silver, Gold, Sunset and Premium cards, then show them off.</p>
+          ${bullets(['Set one big savings goal', 'Unlock a new card every 25%', 'Separate pots for everything else'])}
+        </div>
+        <div class="lp-vis lp-cards">${C('gold')}${C('vice')}${C('black')}</div>
+      </section>
+
+      <section class="lp-sec lp-split rev">
+        <div class="lp-copy">
+          <div class="lp-kick">Ask BuckMe</div>
+          <h2>Just ask.</h2>
+          <p>"How much did I spend on food?" "Who owes me?" "Will I be broke before payday?" Ask in your own words, typos and all, and get a straight answer.</p>
+          ${bullets(['Spending by category, person or date', 'Bills and paydays coming up', 'Savings, budget and who owes who'])}
+        </div>
+        <div class="lp-vis"><div class="lp-chat">
+          <div class="m me">how much i spend on food this month</div>
+          <div class="m bot"><span class="b-logo">b</span><p>You spent <b>$142.50</b> on Food this month, 31% of your spending.</p></div>
+          <div class="m me">will i be broke before payday</div>
+          <div class="m bot"><span class="b-logo">b</span><p>Nope, you're good 👍 The lowest you'll get is <b>$320.52</b> on Friday.</p></div>
+        </div></div>
+      </section>
+
+      <section class="lp-sec lp-split">
+        <div class="lp-copy">
+          <div class="lp-kick">Plan ahead</div>
+          <h2>Know what's coming.</h2>
+          <p>Add your bills and paycheck once. BuckMe adds them when they're due, shows your next 7 days, and warns you before you go over budget.</p>
+          ${bullets(['Weekly, every 2 weeks or monthly', 'Low balance warnings', 'Budget alerts at 80% and 100%'])}
+        </div>
+        <div class="lp-vis"><div class="lp-panel">
+          <div class="lp-ph">Next 7 days</div>
+          <div class="lp-r"><span>Thu</span><b>Rent</b><i class="neg">−$900.00</i></div>
+          <div class="lp-r"><span>Fri</span><b>Phone bill</b><i class="neg">−$45.00</i></div>
+          <div class="lp-r"><span>Sun</span><b>Paycheck</b><i class="pos">+$1,500.00</i></div>
+          <div class="lp-end"><span>In a week you'll have</span><b>$1,820.52</b></div>
+        </div></div>
+      </section>
+
+      <section class="lp-sec lp-split rev">
+        <div class="lp-copy">
+          <div class="lp-kick">Request money</div>
+          <h2>Split it. Send a link.</h2>
+          <p>Paid for pizza? Send a request link. It shows up in their BuckMe, and when they pay you back they send one back. No awkward reminders.</p>
+          ${bullets(['Works over text, DMs or anything', 'Tracks who owes you and who you owe', 'Nothing to sign up for'])}
+        </div>
+        <div class="lp-vis"><div class="lp-req">
+          <span class="av" style="background:#ff3d8b">J</span>
+          <div><div class="t2">Jordan · @jordan is requesting</div><div class="num">$25.00</div><div class="t2">Pizza</div></div>
+          <div class="lp-req-btn">Add to You owe</div>
+        </div></div>
+      </section>
+
+      <section class="lp-sec">
+        <div class="lp-head"><div class="lp-kick">Everything you need</div><h2>Small app. Big features.</h2></div>
+        <div class="land-feats">${GRID.map(([i, t, d]) => `<div class="feat"><span class="ri">${ic(i)}</span><div class="t1">${t}</div><div class="t2">${d}</div></div>`).join('')}</div>
+      </section>
+
+      <section class="lp-sec lp-split lp-fam" id="families">
+        <div class="lp-copy">
+          <div class="lp-kick">BuckMe for families</div>
+          <h2>Teach them to earn, save and spend smart.</h2>
+          <p>Kid mode turns BuckMe into a first money app. Parents stay in control of the money, kids learn by doing.</p>
+          ${bullets(['Chores with prices, approved by you', 'Allowance on autopilot', 'Parent match to reward saving', 'Kids can\'t add money themselves', 'Money links from you can\'t be faked', 'Badges and bite-size money tips'])}
+        </div>
+        <div class="lp-vis"><div class="lp-panel">
+          <div class="lp-ph">Chores</div>
+          <div class="lp-r"><span>✅</span><b>Clean room</b><i>Paid</i></div>
+          <div class="lp-r"><span>⏳</span><b>Take out trash</b><i>Waiting</i></div>
+          <div class="lp-r"><span>⭐</span><b>Walk the dog</b><i class="pos">$4.00</i></div>
+          <div class="lp-badges"><span>🐣</span><span>💵</span><span>🧹</span><span class="off">💰</span><span class="off">🎯</span></div>
+        </div></div>
+      </section>
+
+      <section class="lp-sec lp-priv" id="privacy">
+        <div class="lp-head"><div class="lp-kick">Privacy</div><h2>Your money is nobody else's business.</h2>
+          <p>BuckMe has no account server. What you enter stays on your device, full stop.</p></div>
+        <div class="lp-priv-grid">
+          ${[['shield', 'No account, no email', 'Make a profile in a minute. We never ask for your email or phone number.'],
+             ['phone', 'Stays on your device', 'Nothing is uploaded, shared or sold. There\'s nothing to leak.'],
+             ['lock', 'App lock', 'PIN, Face ID or fingerprint, and it locks again when you leave.'],
+             ['owe', 'Profiles', 'Everyone sharing a device gets their own BuckMe and PIN.'],
+             ['save', 'Your backup, your call', 'Download a backup or a spreadsheet whenever you want.'],
+             ['star', 'No ads, ever', 'No ad trackers, no selling your habits.']]
+            .map(([i, t, d]) => `<div class="feat"><span class="ri">${ic(i)}</span><div class="t1">${t}</div><div class="t2">${d}</div></div>`).join('')}
+        </div>
+      </section>
+
+      <section class="lp-sec">
+        <div class="lp-head"><div class="lp-kick">Get started</div><h2>Up and running in a minute.</h2></div>
+        <div class="lp-steps">
+          <div><span class="gs-n">1</span><b>Get the app</b><p>Add BuckMe to your home screen, or open it on your computer.</p></div>
+          <div><span class="gs-n">2</span><b>Make your profile</b><p>Name, @username and a picture. No email, no password to forget.</p></div>
+          <div><span class="gs-n">3</span><b>Start bucking</b><p>Add what you have, set a goal and Buck Yourself.</p></div>
+        </div>
+      </section>
+
       <section class="land-get" id="get">${getSection()}
         ${needInstall() ? '<button class="land-skip" data-land="browser">Can\'t install? Use it in the browser</button>' : ''}
       </section>
-      <footer class="land-foot">
-        <span class="b-logo">b</span>
-        <p>Fan-made, inspired by BuckMe from GTA VI. Not affiliated with Rockstar Games or Take-Two.<br>
-        BuckMe tracks your money, it is not a bank and doesn't hold real money.<br>
-        Created by <a href="https://x.com/SamzyHimself" target="_blank" rel="noopener">SamzyHimself</a> · © 2026 SamzyHimself. All rights reserved.</p>
+
+      <section class="lp-sec lp-faq" id="faq">
+        <div class="lp-head"><div class="lp-kick">FAQ</div><h2>Questions? Answers.</h2></div>
+        <div class="list faq">${FAQ.map(([q, a]) => `<details><summary>${q}</summary><p>${a}</p></details>`).join('')}</div>
+      </section>
+
+      <section class="lp-final">
+        <h2>Ready to buck yourself?</h2>
+        <p>Free, private and ready in a minute.</p>
+        <button class="btn btn-p" data-land="${ctaAct}">${ctaTxt}</button>
+      </section>
+
+      <footer class="lp-foot">
+        <div class="lp-foot-top">
+          <div><div class="brand"><span class="b-logo">b</span><span class="brand-name">BuckMe</span></div><p>Spend smarter. Save harder.</p></div>
+          <div class="lp-foot-cols">
+            <div><b>Product</b><a data-go="features">Features</a><a data-go="families">Families</a><a data-go="privacy">Privacy</a><a data-go="faq">FAQ</a></div>
+            <div><b>Follow</b><a href="https://x.com/BuckMeOfficial" target="_blank" rel="noopener">X · @BuckMeOfficial</a></div>
+          </div>
+        </div>
+        <div class="lp-foot-bot">
+          <span>© 2026 BuckMe. All rights reserved.</span>
+          <span>BuckMe is a money tracking app, not a bank. It doesn't hold or move real money.</span>
+        </div>
       </footer>`;
     document.body.appendChild(el);
 
     el.addEventListener('click', async e => {
+      const g = e.target.closest('[data-go]');
+      if (g) { const t = el.querySelector('#' + g.dataset.go); if (t) t.scrollIntoView({ behavior: 'smooth', block: 'start' }); return; }
       const b = e.target.closest('[data-land]');
       if (!b) return;
       const a = b.dataset.land;
       if (a === 'get') el.querySelector('#get').scrollIntoView({ behavior: 'smooth', block: 'center' });
-      else if (a === 'feats') el.querySelector('#feats').scrollIntoView({ behavior: 'smooth', block: 'start' });
       else if (a === 'open') { Flow.ss.set('buckme:open', '1'); el.remove(); Flow.enterApp(); }
       else if (a === 'browser') { Flow.ss.set('buckme:browser', '1'); el.remove(); Flow.enterApp(); }
       else if (a === 'copy') {

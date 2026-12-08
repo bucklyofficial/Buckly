@@ -1,4 +1,4 @@
-// BuckMe - © 2026 SamzyHimself. All rights reserved.
+// BuckMe - © 2026 BuckMe. All rights reserved.
 // saving + money maths. all saved on the device, no server
 
 const CATS = {
@@ -61,10 +61,10 @@ function applyTheme() {
   if (meta) meta.content = light ? '#f4f2f8' : '#0e0b14';
 }
 
-// family savings goals, % of your own target. names from the game
+// family savings goals, % of your own target
 const MILESTONES = [
-  { pct: 0.25, name: "Buckin' Broke", card: 'silver' },
-  { pct: 0.5, name: 'Bucked Dry', card: 'gold' },
+  { pct: 0.25, name: 'Buck Starter', card: 'silver' },
+  { pct: 0.5, name: 'Half a Buck', card: 'gold' },
   { pct: 0.75, name: 'Rich as Buck', card: 'vice' },
   { pct: 1, name: 'BuckMe Premium', card: 'black' }
 ];
@@ -73,7 +73,7 @@ const CARDS = {
   standard: { name: 'Standard', tier: 'Standard Checking' },
   silver: { name: 'Silver', tier: 'Silver Checking' },
   gold: { name: 'Gold', tier: 'Gold Checking' },
-  vice: { name: 'Vice City', tier: 'Vice City Checking' },
+  vice: { name: 'Sunset', tier: 'Sunset Checking' },
   black: { name: 'Premium', tier: 'BuckMe Premium' }
 };
 
