@@ -67,7 +67,10 @@
         var st = state() || {}, p = me();
         var light = st.theme === 'light' || (st.theme === 'auto' && matchMedia('(prefers-color-scheme: light)').matches);
         var ac = A[st.accent] || A.purple;
-        var detail = (err && (err.stack || err.message)) || String(err || 'Unknown error');
+        // safari leaves the message out of the stack, so always show both
+        var msg = (err && err.message) || String(err || 'Unknown error');
+        var stack = (err && err.stack) || '';
+        var detail = stack.indexOf(msg) >= 0 ? stack : msg + (stack ? '\n' + stack : '');
         var ver = (window.App && App.VERSION) || '';
         var info = 'Buckly ' + ver + '\n' + new Date().toISOString() + '\n' + navigator.userAgent + '\n\n' + detail;
         var hasData = !!(st && st.tx && st.tx.length);
@@ -96,11 +99,7 @@
           if (c === 'reload') location.reload();
           else if (c === 'fresh') {
             b.textContent = 'Clearing…';
-            // only the app files get cleared. money data stays
-            var jobs = [];
-            if (window.caches) jobs.push(caches.keys().then(function (k) { return Promise.all(k.map(function (n) { return caches.delete(n); })); }));
-            if (navigator.serviceWorker) jobs.push(navigator.serviceWorker.getRegistrations().then(function (r) { return Promise.all(r.map(function (x) { return x.unregister(); })); }));
-            Promise.all(jobs).catch(function () {}).then(function () { location.reload(); });
+            heal();
           }
           else if (c === 'save') {
             var data = { app: 'buckly', kind: 'backup', v: 3, created: Date.now(), profile: { name: p.name, username: p.username, avatar: p.avatar, kind: p.kind || 'adult' }, data: state() };
@@ -123,6 +122,16 @@
         });
       }
 
+      // clear the app files (never the money data) and load fresh
+      function heal() {
+        var jobs = [];
+        try {
+          if (window.caches) jobs.push(caches.keys().then(function (k) { return Promise.all(k.map(function (n) { return caches.delete(n); })); }));
+          if (navigator.serviceWorker) jobs.push(navigator.serviceWorker.getRegistrations().then(function (r) { return Promise.all(r.map(function (x) { return x.unregister(); })); }));
+        } catch (x) {}
+        Promise.all(jobs).catch(function () {}).then(function () { location.reload(); });
+      }
+
       function ours(e) {
         // ignore errors from browser extensions or other sites
         var f = (e && e.filename) || '';
@@ -139,9 +148,20 @@
       }
 
       window.addEventListener('error', function (e) {
-        // a script or stylesheet of ours failed to load
-        if (e.target && e.target !== window && (e.target.tagName === 'SCRIPT' || e.target.tagName === 'LINK')) {
-          if (!ready) show(new Error('Couldn\'t load ' + (e.target.src || e.target.href)));
+        // a file failed to load (icons, fonts and other extras don't matter, only scripts and the stylesheet)
+        if (e.target && e.target !== window && e.target.tagName) {
+          var t = e.target, key = (t.tagName === 'SCRIPT') || (t.tagName === 'LINK' && t.rel === 'stylesheet');
+          if (!key || ready) return;
+          var what = (t.src || t.href || '').split('/').pop();
+          // usually this means an update was half way through uploading. fix it quietly once
+          var tried = false;
+          try { tried = sessionStorage.getItem('buckme:healed') === '1'; } catch (x) {}
+          if (!tried) {
+            try { sessionStorage.setItem('buckme:healed', '1'); } catch (x) {}
+            heal();
+            return;
+          }
+          show(new Error('Couldn\'t load ' + what + '. If an update just came out, wait a minute and reload.'));
           return;
         }
         if (!ours(e) || (e.message === 'Script error.' && ready)) return;
@@ -157,7 +177,7 @@
         setTimeout(function () { if (!ready) show(new Error('Buckly didn\'t finish starting')); }, 8000);
       });
 
-      return { show: show, ready: function () { ready = true; }, get isReady() { return ready; } };
+      return { show: show, ready: function () { ready = true; try { sessionStorage.removeItem('buckme:healed'); } catch (x) {} }, get isReady() { return ready; } };
     })();
   </script>
   <link rel="stylesheet" href="styles.css">

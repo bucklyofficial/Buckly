@@ -1005,7 +1005,7 @@ const App = (() => {
   }
 
   // whats new
-  const VERSION = '4.2.1';
+  const VERSION = '4.2.2';
   function openWhatsNew() {
     openSheet(`
       ${head('What\'s new in Buckly ' + VERSION)}
