@@ -1058,6 +1058,7 @@ html.calm *, html.calm *::before, html.calm *::after { animation-duration: .01ms
 .af-brand div { display: flex; flex-direction: column; }
 .af-brand b { font-size: calc(17px * var(--ts)); font-weight: 800; letter-spacing: -.02em; }
 .af-brand div span { color: var(--muted); font-size: calc(13px * var(--ts)); }
+.af-social { display: flex; flex-wrap: wrap; gap: 8px; }
 .af-x { display: inline-flex; align-items: center; gap: 8px; text-decoration: none; color: var(--text); font-weight: 700; font-size: calc(13px * var(--ts)); padding: 9px 14px; border-radius: 999px; background: var(--panel-2); }
 .af-x svg { width: 15px; height: 15px; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
 .af-x:hover { background: var(--line); }

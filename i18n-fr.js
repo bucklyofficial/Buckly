@@ -1020,6 +1020,9 @@ I18N.add('fr', {
 "$1,250.00 in Checking": "1 250,00 $ dans Chèques",
 "CSV file for Excel or Google Sheets": "Fichier CSV pour Excel ou Google Sheets",
 "pick a Parent PIN. Your kid shouldn't know it. It's needed to give money or change settings.": "choisis un NIP parent. Ton enfant ne devrait pas le connaître. Il sert à donner de l'argent ou à changer les réglages.",
+"Contact": "Nous joindre",
+"Buckly on TikTok, @bucklyapp": "Buckly sur TikTok, @bucklyapp",
+"Email Buckly, hellobuckly@gmail.com": "Écrire à Buckly, hellobuckly@gmail.com",
 "Doing great, thanks for asking! Ready to crunch some numbers. How are you?": "Ça va super bien, merci de demander! Prêt à faire des calculs. Et toi, ça va?",
 "Never better! How's your day going?": "Jamais été mieux! Comment se passe ta journée?",
 "All good over here 😊 Just keeping an eye on your money. How about you?": "Tout va bien ici 😊 Je garde un œil sur ton argent. Et toi?",
@@ -1143,6 +1146,8 @@ I18N.add('fr', {
 "Tip: save it right when money comes in, so you don't miss it.": "Astuce : épargne dès que l'argent entre, comme ça tu ne t'en ennuies pas.",
 "Stay consistent and you've got this 💪": "Reste constant et tu vas y arriver 💪",
 "Ask me anything about your money, or tap a question below.": "Demande-moi n'importe quoi sur ton argent, ou touche une question ci-dessous.",
+"You can reach the Buckly team here:": "Tu peux joindre l'équipe Buckly ici :",
+"Found a bug? Tell us what you tapped and what happened, and a screenshot helps a lot.": "Tu as trouvé un bogue? Dis-nous ce que tu as touché et ce qui s'est passé. Une capture d'écran aide beaucoup.",
 "A heads up at 80 % of your budget, and another if you go over.": "Une alerte à 80 % de ton budget, et une autre si tu le dépasses.",
 "Buckly warns you at 80 % of your monthly budget and when you go over.": "Buckly t'avertit à 80 % de ton budget mensuel et quand tu le dépasses.",
 "Budget alerts at 80 % and 100 %": "Alertes de budget à 80 % et 100 %",
@@ -1736,6 +1741,30 @@ I18N.add('fr', {
 "Demande-moi n'importe quoi sur ton argent, ou touche une question ci-dessous."
 ],
 [
+"Buckly is built by the Buckly team. Follow <b>@BucklyOfficial</b> on X and <b>@bucklyapp</b> on TikTok for news and updates.",
+"Buckly est conçu par l'équipe Buckly. Suis <b>@BucklyOfficial</b> sur X et <b>@bucklyapp</b> sur TikTok pour les nouvelles et les mises à jour."
+],
+[
+"You can reach the Buckly team here:",
+"Tu peux joindre l'équipe Buckly ici :"
+],
+[
+"• Email: <a",
+"• Courriel : <a"
+],
+[
+"Found a bug? Tell us what you tapped and what happened, and a screenshot helps a lot.",
+"Tu as trouvé un bogue? Dis-nous ce que tu as touché et ce qui s'est passé. Une capture d'écran aide beaucoup."
+],
+[
+"• TikTok: <a",
+"• TikTok : <a"
+],
+[
+"• X: <a",
+"• X : <a"
+],
+[
 "A <b>need</b> is something you can't skip, like food or a winter coat. A <b>want</b> is something nice to have, like a new skin or snacks.<br><br>Wants are fine! Just pay for your needs first, then decide which wants are worth it.",
 "Un <b>besoin</b>, c'est quelque chose dont tu ne peux pas te passer, comme la nourriture ou un manteau d'hiver. Une <b>envie</b>, c'est le fun à avoir, comme un nouveau skin ou des grignotines.<br><br>Les envies, c'est correct! Paie juste tes besoins en premier, puis décide quelles envies en valent la peine."
 ],
@@ -2019,6 +2048,7 @@ I18N.add('fr', {
     // money written the french way: 500 $ / 12,50 $
     [/(\d[\d\s]*(?:,\d{1,2})?)\s?\$/g, (a, n) => '$' + n.replace(/\s/g, '').replace(',', '.')],
     [/\b(\d+),(\d{1,2})\b/g, '$1.$2'],
+    [/\b(vous joindre|te joindre|vous contacter|te contacter|joindre buckly|contacter buckly|nous joindre|courriel|adresse courriel|service a la clientele|soutien technique|signaler un bogue|un bogue|bogue|commentaires)\b/g, 'contact'],
     [/\bcombien de temps (pour|pour que je|avant d'|avant de|ca va me prendre pour|pour arriver a)\s*/g, 'how long to '],
     [/\bcombien (par|chaque) (semaine|mois|jour)\b/g, (a, x, u) => 'how much a ' + { semaine: 'week', mois: 'month', jour: 'day' }[u]],
     [/\bcombien (est-ce que |)(j'ai|j ai|ai-je|que j'ai|qu'est-ce que j'ai) (depense|depenser|mis|paye|claque|flambe)\b/g, 'how much did i spend'],

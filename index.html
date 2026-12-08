@@ -79,11 +79,11 @@
       var W = FR ? {
         title: 'Un problème est survenu', sorry: 'Buckly a rencontré un problème qu\'il n\'a pas pu régler. Désolé', safe: '<b>Tes données d\'argent sont en sécurité.</b> Elles sont enregistrées sur cet appareil et rien n\'a été perdu.',
         reload: 'Recharger Buckly', fresh: 'Vider le cache de l\'appli et recharger', save: 'Enregistrer une copie de mes données', details: 'Afficher les détails de l\'erreur', copy: 'Copier les détails de l\'erreur', copied: 'Copié ✓', saved: 'Enregistré ✓', clearing: 'Nettoyage…',
-        stuck: 'Toujours bloqué? Envoie les détails de l\'erreur à', stuck2: 'sur X et on va t\'aider.', file: 'Sauvegarde Buckly ', load: 'Impossible de charger ', loadTip: '. Si une mise à jour vient de sortir, attends une minute et recharge.', start: 'Buckly n\'a pas fini de démarrer'
+        stuck: 'Toujours bloqué? Envoie les détails de l\'erreur à', stuck2: 'ou à @BucklyOfficial sur X et on va t\'aider.', file: 'Sauvegarde Buckly ', load: 'Impossible de charger ', loadTip: '. Si une mise à jour vient de sortir, attends une minute et recharge.', start: 'Buckly n\'a pas fini de démarrer'
       } : {
         title: 'Something went wrong', sorry: 'Buckly hit a problem it couldn\'t handle. Sorry about that', safe: '<b>Your money data is safe.</b> It\'s saved on this device and nothing was lost.',
         reload: 'Reload Buckly', fresh: 'Clear app cache and reload', save: 'Save a copy of my data', details: 'Show error details', copy: 'Copy error details', copied: 'Copied ✓', saved: 'Saved ✓', clearing: 'Clearing…',
-        stuck: 'Still stuck? Send the error details to', stuck2: 'on X and we\'ll help.', file: 'Buckly Backup ', load: 'Couldn\'t load ', loadTip: '. If an update just came out, wait a minute and reload.', start: 'Buckly didn\'t finish starting'
+        stuck: 'Still stuck? Send the error details to', stuck2: 'or @BucklyOfficial on X and we\'ll help.', file: 'Buckly Backup ', load: 'Couldn\'t load ', loadTip: '. If an update just came out, wait a minute and reload.', start: 'Buckly didn\'t finish starting'
       };
 
       function show(err) {
@@ -114,7 +114,7 @@
           (hasData ? '<button class="cr-g" data-c="save">' + W.save + '</button>' : '') +
           '<button class="cr-t" data-c="details">' + W.details + '</button>' +
           '<pre>' + esc(info) + '</pre>' +
-          '<small>' + W.stuck + ' <a href="https://x.com/BucklyOfficial" target="_blank" rel="noopener">@BucklyOfficial</a> ' + W.stuck2 + '</small>' +
+          '<small>' + W.stuck + ' <a href="mailto:hellobuckly@gmail.com">hellobuckly@gmail.com</a> ' + W.stuck2 + '</small>' +
           '</div>';
         (document.body || document.documentElement).appendChild(el);
         el.addEventListener('click', function (e) {
@@ -206,7 +206,7 @@
     })();
   </script>
   <style>.side-extra,.bell-l,.pc-only{display:none}@media (min-width:1024px){.side-extra{display:flex}.bell-l{display:inline}.pc-only{display:block}}</style>
-  <link rel="stylesheet" href="styles.css?v=4.7.1">
+  <link rel="stylesheet" href="styles.css?v=4.7.2">
 </head>
 <body>
   <a class="skip" href="#view">Skip to content</a>
@@ -258,24 +258,24 @@
   <div class="notif" id="notif" role="status" hidden></div>
   <input type="file" id="importFile" accept="application/json,.json" hidden>
 
-  <script src="i18n.js?v=4.7.1"></script>
-  <script src="i18n-fr.js?v=4.7.1"></script>
+  <script src="i18n.js?v=4.7.2"></script>
+  <script src="i18n-fr.js?v=4.7.2"></script>
   <script>I18N.hook();</script>
-  <script src="profiles.js?v=4.7.1"></script>
-  <script src="legal.js?v=4.7.1"></script>
-  <script src="store.js?v=4.7.1"></script>
-  <script src="lock.js?v=4.7.1"></script>
-  <script src="extras.js?v=4.7.1"></script>
-  <script src="brain.js?v=4.7.1"></script>
-  <script src="ask.js?v=4.7.1"></script>
-  <script src="family.js?v=4.7.1"></script>
-  <script src="qrcode.js?v=4.7.1"></script>
-  <script src="backup.js?v=4.7.1"></script>
-  <script src="move.js?v=4.7.1"></script>
-  <script src="invite.js?v=4.7.1"></script>
-  <script src="inbox.js?v=4.7.1"></script>
-  <script src="onboard.js?v=4.7.1"></script>
-  <script src="views.js?v=4.7.1"></script>
-  <script src="app.js?v=4.7.1"></script>
+  <script src="profiles.js?v=4.7.2"></script>
+  <script src="legal.js?v=4.7.2"></script>
+  <script src="store.js?v=4.7.2"></script>
+  <script src="lock.js?v=4.7.2"></script>
+  <script src="extras.js?v=4.7.2"></script>
+  <script src="brain.js?v=4.7.2"></script>
+  <script src="ask.js?v=4.7.2"></script>
+  <script src="family.js?v=4.7.2"></script>
+  <script src="qrcode.js?v=4.7.2"></script>
+  <script src="backup.js?v=4.7.2"></script>
+  <script src="move.js?v=4.7.2"></script>
+  <script src="invite.js?v=4.7.2"></script>
+  <script src="inbox.js?v=4.7.2"></script>
+  <script src="onboard.js?v=4.7.2"></script>
+  <script src="views.js?v=4.7.2"></script>
+  <script src="app.js?v=4.7.2"></script>
 </body>
 </html>

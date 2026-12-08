@@ -571,9 +571,17 @@ const Views = {
             <span class="b-logo" aria-hidden="true">b</span>
             <div><b>Buckly</b><span>Spend smarter. Save harder.</span></div>
           </div>
-          <a class="af-x" href="https://x.com/BucklyOfficial" target="_blank" rel="noopener" aria-label="Buckly on X, @BucklyOfficial">
-            <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M5 4.5h3.6l10.9 15H15.9zM19 4.5l-5.6 6.4M5 19.5l5.6-6.4"/></svg>@BucklyOfficial
-          </a>
+          <div class="af-social">
+            <a class="af-x" href="https://x.com/BucklyOfficial" target="_blank" rel="noopener" aria-label="Buckly on X, @BucklyOfficial">
+              <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M5 4.5h3.6l10.9 15H15.9zM19 4.5l-5.6 6.4M5 19.5l5.6-6.4"/></svg>@BucklyOfficial
+            </a>
+            <a class="af-x" href="https://www.tiktok.com/@bucklyapp" target="_blank" rel="noopener" aria-label="Buckly on TikTok, @bucklyapp">
+              <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M14 4v10.5a3.5 3.5 0 1 1-3.5-3.5M14 4c.4 2.6 2.2 4.3 5 4.5"/></svg>@bucklyapp
+            </a>
+            <a class="af-x" href="mailto:hellobuckly@gmail.com" aria-label="Email Buckly, hellobuckly@gmail.com">
+              <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="3.5" y="5.5" width="17" height="13" rx="2.5"/><path d="m4.5 7 7.5 6 7.5-6"/></svg>hellobuckly@gmail.com
+            </a>
+          </div>
         </div>
         <nav class="af-links" aria-label="Footer">
           <button data-action="whats-new">What's new</button>

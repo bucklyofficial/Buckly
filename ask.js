@@ -148,7 +148,7 @@ const Ask = (() => {
     { w: ['iphone', 'android', 'pc', 'computer', 'laptop', 'mac', 'windows', 'chromebook', 'ipad', 'tablet'],
       a: () => ans('Buckly works on iPhone, Android, iPad and any computer. Each device keeps its own data, so use Back Up and Restore in More to move it.') },
     { w: ['who made', 'who created', 'who owns', 'who built', 'company', 'made by', 'developer', 'developers'],
-      a: () => ans('Buckly is built by the Buckly team. Follow <b>@BucklyOfficial</b> on X for news and updates.') },
+      a: () => ans('Buckly is built by the Buckly team. Follow <b>@BucklyOfficial</b> on X and <b>@bucklyapp</b> on TikTok for news and updates.') },
     { w: ['ai', 'robot', 'bot', 'chatgpt', 'are you real', 'are you human', 'who are you', 'what are you'],
       a: () => ans('I\'m Buckly\'s built-in helper. I\'m not an AI chatbot: I run right on your device and your questions never leave it.') },
     { w: ['terms', 'terms of use', 'rules', 'policy', 'legal'],

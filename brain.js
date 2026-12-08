@@ -211,6 +211,8 @@ const Brain = (() => {
       a: () => res(pick('nice', ['😊 Anything else?', 'Got it! What else can I help with?', 'Cool cool. I\'m here if you need me.', 'Anything else you want to know?'])) },
     { id: 'bye', w: ['bye', 'goodbye', 'good night', 'goodnight', 'gn', 'see you', 'see ya', 'later', 'cya', 'ttyl', 'peace'],
       a: () => res(pick('bye', ['See you later' + nm(1) + '! 👋', 'Bye! Keep saving 💜', 'Catch you later. Your money\'s in good hands.', 'Goodnight! 🌙'])) },
+    { id: 'contact', w: ['contact', 'contact you', 'your email', 'email you', 'email address', 'e-mail', 'support', 'customer service', 'reach you', 'talk to someone', 'talk to a person', 'report a bug', 'found a bug', 'a bug', 'feedback', 'tiktok', 'twitter', 'social media', 'follow you', 'your socials'],
+      a: () => res('You can reach the Buckly team here:<br>• Email: <a href="mailto:hellobuckly@gmail.com">hellobuckly@gmail.com</a><br>• TikTok: <a href="https://www.tiktok.com/@bucklyapp" target="_blank" rel="noopener">@bucklyapp</a><br>• X: <a href="https://x.com/BucklyOfficial" target="_blank" rel="noopener">@BucklyOfficial</a><br><br>Found a bug? Tell us what you tapped and what happened, and a screenshot helps a lot.') },
     { id: 'name', w: ['your name', 'who are you', 'what are you', 'introduce yourself'],
       a: () => res(pick('nm', ['I\'m Buckly, your money helper 💜 I can tell you where your money went, help you plan savings, do quick math and explain money stuff.', 'Buckly here! Think of me as your pocket money coach.'])) },
     { id: 'ai', w: ['are you ai', 'are you an ai', 'are you real', 'are you human', 'are you a robot', 'are you a bot', 'chatgpt', 'are you alive', 'can you think'],

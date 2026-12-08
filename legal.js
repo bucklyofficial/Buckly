@@ -7,15 +7,17 @@ const Legal = (() => {
   const EFFECTIVE = 'December 8, 2026';
   const EFFECTIVE_FR = '8 décembre 2026';
 
-  // how people can reach Buckly. add an email here when you have one
+  // how people can reach Buckly
   const CONTACT = {
-    email: '',
+    email: 'hellobuckly@gmail.com',
     x: 'https://x.com/BucklyOfficial',
-    xName: '@BucklyOfficial'
+    xName: '@BucklyOfficial',
+    tiktok: 'https://www.tiktok.com/@bucklyapp',
+    tiktokName: '@bucklyapp'
   };
 
   const contactHTML = () => `
-    <p>Questions about these terms or your privacy? Message us on X at <a href="${CONTACT.x}" target="_blank" rel="noopener">${CONTACT.xName}</a>${CONTACT.email ? ` or email <a href="mailto:${CONTACT.email}">${CONTACT.email}</a>` : ''}.</p>`;
+    <p>Questions about these terms or your privacy? Email us at <a href="mailto:${CONTACT.email}">${CONTACT.email}</a>, or message us on X at <a href="${CONTACT.x}" target="_blank" rel="noopener">${CONTACT.xName}</a> or TikTok at <a href="${CONTACT.tiktok}" target="_blank" rel="noopener">${CONTACT.tiktokName}</a>.</p>`;
 
   const PAGES = {
     terms: {
@@ -159,7 +161,7 @@ const Legal = (() => {
 
   // french versions (same pages, written in french, not machine swapped)
   const contactFR = () => `
-    <p>Des questions sur ces conditions ou sur ta vie privée? Écris-nous sur X à <a href="${CONTACT.x}" target="_blank" rel="noopener">${CONTACT.xName}</a>${CONTACT.email ? ` ou par courriel à <a href="mailto:${CONTACT.email}">${CONTACT.email}</a>` : ''}.</p>`;
+    <p>Des questions sur ces conditions ou sur ta vie privée? Écris-nous par courriel à <a href="mailto:${CONTACT.email}">${CONTACT.email}</a>, ou envoie-nous un message sur X à <a href="${CONTACT.x}" target="_blank" rel="noopener">${CONTACT.xName}</a> ou sur TikTok à <a href="${CONTACT.tiktok}" target="_blank" rel="noopener">${CONTACT.tiktokName}</a>.</p>`;
   const PAGES_FR = {
     terms: {
       title: 'Conditions d\'utilisation',

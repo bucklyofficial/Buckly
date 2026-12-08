@@ -844,7 +844,8 @@ const Landing = (() => {
           <div class="lp-foot-cols">
             <div><b>Product</b><a data-go="features">Features</a><a data-go="families">Families</a><a data-go="privacy">Privacy</a><a data-go="faq">FAQ</a></div>
             <div><b>Legal</b><a data-legal="terms">Terms of Use</a><a data-legal="privacy">Privacy Policy</a><a data-legal="licenses">Licenses</a></div>
-            <div><b>Follow</b><a href="https://x.com/BucklyOfficial" target="_blank" rel="noopener">X · @BucklyOfficial</a></div>
+            <div><b>Follow</b><a href="https://x.com/BucklyOfficial" target="_blank" rel="noopener">X · @BucklyOfficial</a><a href="https://www.tiktok.com/@bucklyapp" target="_blank" rel="noopener">TikTok · @bucklyapp</a></div>
+            <div><b>Contact</b><a href="mailto:hellobuckly@gmail.com">hellobuckly@gmail.com</a></div>
           </div>
         </div>
         <div class="lp-foot-bot">
