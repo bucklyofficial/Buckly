@@ -994,7 +994,7 @@ const App = (() => {
   }
 
   // whats new
-  const VERSION = '3.1';
+  const VERSION = '3.1.1';
   function openWhatsNew() {
     openSheet(`
       ${head('What\'s new in BuckMe ' + VERSION)}
@@ -1209,21 +1209,15 @@ const App = (() => {
   }
 
   function openReset() {
+    const me = Profiles.current();
     openSheet(`
-      ${head('Reset BuckMe?')}
-      <p class="hint" style="text-align:left;margin:0 0 16px">This wipes your transactions, Family Savings, pots, receipts, cards and app lock on this device. Back up first if you might want it (receipt photos aren't in backups).</p>
+      ${head('Delete account?')}
+      <div class="req-card">${Profiles.avatarHTML(me, 'sm')}<div><div class="t1" style="font-weight:800">${esc(me.name || 'Your account')}</div><div class="t2">${me.username ? '@' + esc(me.username) : ''}</div></div></div>
+      <p class="hint" style="text-align:left;margin:0 0 16px">This deletes your BuckMe account on this ${Flow.isMobile ? 'phone' : 'device'}: transactions, Family Savings, pots, receipts, cards, PIN and profile. It can't be undone. Back up first if you might want it back (receipt photos aren't in backups).</p>
       <button class="btn btn-g btn-w" data-action="export">Back Up first</button>
-      <button class="btn btn-d btn-w" id="go">Reset everything</button>`, root => {
+      <button class="btn btn-d btn-w" id="go">Delete account</button>`, root => {
       const go = $('#go', root);
-      go.addEventListener('click', () => twoTap(go, 'Tap again to wipe it', () => {
-        Store.reset();
-        Ask.clear();
-        Lock.off();
-        Receipts.clear().catch(() => {});
-        closeSheet();
-        notify('BuckMe reset');
-        location.hash = '#home';
-      }));
+      go.addEventListener('click', () => twoTap(go, 'Tap again to delete forever', () => Flow.deleteAccount()));
     });
   }
 

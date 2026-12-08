@@ -198,22 +198,19 @@ const Lock = (() => {
       box.innerHTML = `
         ${Profiles.avatarHTML(Profiles.current(), 'big')}
         <div class="pin-title">Forgot your PIN?</div>
-        <p class="forgot-txt">BuckMe keeps everything on this device, so the only way back in without your PIN is to erase BuckMe.</p>
+        <p class="forgot-txt">BuckMe keeps everything on this device, so the only way back in without your PIN is to delete this account and make a new one.</p>
         <p class="forgot-txt">Your transactions, savings, pots, receipts and cards will be deleted. If you have a backup file you can restore it after.</p>
         ${bio ? '<button type="button" class="btn btn-g btn-w" id="fBio">Try Face ID / fingerprint</button>' : ''}
         <label class="field forgot-field"><span class="fl">Type ERASE to confirm</span>
           <input id="fWord" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="ERASE"></label>
-        <button type="button" class="btn btn-d btn-w" id="fGo" disabled>Erase BuckMe</button>
+        <button type="button" class="btn btn-d btn-w" id="fGo" disabled>Delete account</button>
         <button type="button" class="btn btn-p btn-w" id="fBack">Back to PIN</button>`;
       const word = box.querySelector('#fWord');
       const go = box.querySelector('#fGo');
       word.addEventListener('input', () => { go.disabled = word.value.trim().toUpperCase() !== 'ERASE'; });
       go.addEventListener('click', () => {
         if (word.value.trim().toUpperCase() !== 'ERASE') return;
-        Store.reset();
-        if (window.Receipts) Receipts.clear().catch(() => {});
-        off();
-        done();
+        Flow.deleteAccount();
       });
       box.querySelector('#fBack').addEventListener('click', showPad);
       const fb = box.querySelector('#fBio');

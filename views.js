@@ -534,7 +534,7 @@ const Views = {
           ${row({ icon: 'star', action: 'whats-new', t1: 'What\'s new', t2: 'See what changed in ' + App.VERSION })}
           ${row({ icon: 'update', action: 'check-update', t1: 'Version ' + App.VERSION, t2: App.hasUpdate() ? 'Update ready, tap to install' : 'Check for updates' })}
           ${s.kid ? '' : row({ icon: 'open', action: 'import', t1: 'Restore', t2: 'Load a backup file' })}
-          ${s.kid ? '' : row({ icon: 'trash', action: 'reset', t1: 'Reset BuckMe', t2: 'Deletes everything on this device', cls: 'danger' })}
+          ${s.kid ? '' : row({ icon: 'trash', action: 'reset', t1: 'Delete account', t2: 'Deletes your account and everything in it', cls: 'danger' })}
         </div>
 
         <p class="about">

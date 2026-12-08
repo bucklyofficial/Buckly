@@ -33,6 +33,8 @@ const Flow = (() => {
   // ---------- where to go when the app opens ----------
   function begin(opts) {
     ready = opts.ready || ready;
+    // just deleted their account: show the landing page so they can make a new one
+    if (ss.get('buckme:landing') === '1') { ss.del('buckme:landing'); Landing.show(); return; }
     const browserOK = ss.get('buckme:browser') === '1';
     if (isMobile && !isInstalled() && !browserOK) {
       if (opts.code) App.handoff(opts.code, () => { ss.set('buckme:browser', '1'); enterApp(); }, opts.fam);
@@ -97,6 +99,21 @@ const Flow = (() => {
       if (id === me.id) { ss.set('buckme:picked', id); el.remove(); enterApp(); return; }
       Profiles.switchTo(id);
     });
+  }
+
+  // wipes this profile completely, then back to the landing page (or the profile picker if others are left)
+  function deleteAccount() {
+    const me = Profiles.current();
+    try { if (window.Receipts) Receipts.clear().catch(() => {}); } catch (e) {}
+    Profiles.remove(me.id);
+    ss.del('buckme:picked');
+    ss.del('buckme:open');
+    ss.del('buckme:browser');
+    const left = Profiles.all().filter(p => p.setup);
+    if (!left.length) ss.set('buckme:landing', '1');
+    try { localStorage.removeItem('buckme:active'); } catch (e) {}
+    history.replaceState(null, '', location.pathname + '#home');
+    location.reload();
   }
 
   function logout() {
@@ -238,7 +255,7 @@ const Flow = (() => {
     });
   }
 
-  return { begin, enterApp, picker, logout, welcome, editProfile, manageProfiles, avatarEditor, nameFields, wireNameFields, checkNames, done,
+  return { begin, enterApp, picker, logout, deleteAccount, welcome, editProfile, manageProfiles, avatarEditor, nameFields, wireNameFields, checkNames, done,
     isMobile, isIOS, isAndroid, isInstalled, inAppBrowser, ss };
 })();
 
@@ -583,12 +600,15 @@ const Landing = (() => {
     ['shield', 'Private by design', 'No email, no sign up. Everything stays on your phone. PIN + Face ID.']
   ];
 
+  // phone browser = install first. pc or already installed = just make an account
+  const needInstall = () => Flow.isMobile && !Flow.isInstalled() && Flow.ss.get('buckme:browser') !== '1';
+
   function getSection() {
-    if (!Flow.isMobile) {
+    if (!needInstall()) {
       return `<div class="get-box">
-        <div class="get-t">Use it right here</div>
-        <p>BuckMe works on your computer too. Or open this page on your phone to install it there.</p>
-        <button class="btn btn-p btn-w" data-land="open">Open BuckMe</button>
+        <div class="get-t">Create your account</div>
+        <p>${Flow.isMobile ? 'Takes a minute.' : 'BuckMe works right here on your computer too. Or open this page on your phone to install it there.'} No email, nothing leaves your ${Flow.isMobile ? 'phone' : 'device'}.</p>
+        <button class="btn btn-p btn-w" data-land="open">Create account</button>
       </div>`;
     }
     if (Flow.inAppBrowser) {
@@ -627,7 +647,7 @@ const Landing = (() => {
     el.innerHTML = `
       <header class="land-nav">
         <div class="brand"><span class="b-logo">b</span><span class="brand-name">BuckMe</span></div>
-        <button class="btn btn-p land-cta" data-land="${Flow.isMobile ? 'get' : 'open'}">${Flow.isMobile ? 'Get the app' : 'Open BuckMe'}</button>
+        <button class="btn btn-p land-cta" data-land="${needInstall() ? 'get' : 'open'}">${needInstall() ? 'Get the app' : 'Create account'}</button>
       </header>
       <section class="land-hero">
         <div class="land-copy">
@@ -635,7 +655,7 @@ const Landing = (() => {
           <h1 class="land-h1">Your money.<br><span>Vice City style.</span></h1>
           <p class="land-p">BuckMe is the bank app from GTA 6, made real. Track what you spend, Buck Yourself into Family Savings, unlock new cards and ask BuckMe anything about your money.</p>
           <div class="land-btns">
-            <button class="btn btn-p" data-land="${Flow.isMobile ? 'get' : 'open'}">${Flow.isMobile ? 'Get BuckMe' : 'Open BuckMe'}</button>
+            <button class="btn btn-p" data-land="${needInstall() ? 'get' : 'open'}">${needInstall() ? 'Get BuckMe' : 'Create account'}</button>
             <button class="btn btn-g" data-land="feats">See what it does</button>
           </div>
           <div class="land-mini">No email · No sign up · Nothing leaves your ${Flow.isMobile ? 'phone' : 'device'}</div>
@@ -646,7 +666,7 @@ const Landing = (() => {
         ${FEATS.map(([i, t, d]) => `<div class="feat"><span class="ri">${ic(i)}</span><div class="t1">${t}</div><div class="t2">${d}</div></div>`).join('')}
       </section>
       <section class="land-get" id="get">${getSection()}
-        ${Flow.isMobile ? '<button class="land-skip" data-land="browser">Can\'t install? Use it in the browser</button>' : ''}
+        ${needInstall() ? '<button class="land-skip" data-land="browser">Can\'t install? Use it in the browser</button>' : ''}
       </section>
       <footer class="land-foot">
         <span class="b-logo">b</span>
