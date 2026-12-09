@@ -325,7 +325,9 @@ const Brain = (() => {
         ? 'Some ideas (always check with a parent first):<br>• extra chores at home<br>• walking a neighbour\'s dog<br>• shovelling snow or raking leaves<br>• selling old toys or games you don\'t use<br>• lemonade or bake sale'
         : 'Some ideas:<br>• sell things you don\'t use anymore<br>• pick up extra shifts or freelance work<br>• pet sitting, tutoring or yard work<br>• turn a hobby into small gigs<br><br>Then Buck Yourself part of every extra dollar 💪') },
     { id: 'whysave', w: ['why save', 'why should i save', 'point of saving', 'is saving important'], q: 'Why should I save?',
-      a: () => res('Saving gives you choices. It covers surprises without stress, gets you the big things you want without borrowing, and with compound interest, your money can even grow on its own 🌱') }
+      a: () => res('Saving gives you choices. It covers surprises without stress, gets you the big things you want without borrowing, and with compound interest, your money can even grow on its own 🌱') },
+    { id: 'learn', w: ['learn', 'learning', 'lessons', 'lesson', 'course', 'courses', 'quiz', 'quizzes', 'study', 'teach me money', 'teach me about money', 'money class', 'financial literacy', 'learn about money'], q: 'Where can I learn about money?',
+      a: () => { const U = Learn.U, t = Learn.totals(); return res(U(`Buckly Learn has ${Learn.courses.length} courses and ${t.of} short lessons with quizzes: banking, saving, interest, credit scores, loans, smart buying, taxes, investing, TFSA and RRSP, scams and more. ${t.n ? `You've done ${t.n} so far 💪` : 'Start with any course you like!'}`, `Buckly Apprendre a ${Learn.courses.length} cours et ${t.of} petites leçons avec des quiz : banques, épargne, intérêt, cote de crédit, prêts, achats intelligents, impôts, placements, CELI et REER, arnaques et plus. ${t.n ? `Tu en as fait ${t.n} jusqu'ici 💪` : 'Commence par le cours de ton choix!'}`), [{ label: U('Open Learn', 'Ouvrir Apprendre'), href: '#learn' }]); } },
   ];
   const byId = id => KB.find(x => x.id === id);
   const go = id => { const r = byId(id).a(); r.id = id; return r; };
@@ -366,9 +368,14 @@ const Brain = (() => {
     if (p) return p;
     const m = maths(t, raw);
     if (m) return m;
+    // "what is a tfsa" etc: answer from the Learn words list
+    const asks = typeof Learn !== 'undefined' && (DEF.test(t) || words(t).length <= 3) && !/ (my|mine|i|me|am i|do i|did i) /.test(t);
+    const d = asks ? Learn.define(t, api.typed || raw) : null;
+    const word = d ? res(`<b>${esc(d.term)}</b>${Learn.U(':', '\u00a0:')} ${d.def}`, [{ label: Learn.U('Learn more in Learn', 'En apprendre plus'), href: d.href || '#learn' }]) : null;
+    if (word && d.acr) return word;
     const k = matchKB(t, ctx);
     if (k) { const r = k.a(t, ctx); r.id = r.id || k.id; if (!r.next && k.next) r.next = k.next; return r; }
-    return null;
+    return word;
   }
 
   // when nothing matched: guess what they meant
@@ -411,5 +418,6 @@ const Brain = (() => {
     default: ['Spent this month', 'Savings goal', 'Money tips', 'Tell me a joke', 'Next 7 days', 'What is compound interest?', 'Who owes me?', 'Fun money fact']
   };
 
-  return { before, fallback, pick, NEXT, calc, KB };
+  const api = { before, fallback, pick, NEXT, calc, KB, typed: '' };
+  return api;
 })();

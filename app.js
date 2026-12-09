@@ -5,7 +5,7 @@ const App = (() => {
   const sheet = $('#sheet');
   const backdrop = $('#backdrop');
   const notifEl = $('#notif');
-  const TABS = ['home', 'activity', 'savings', 'more'];
+  const TABS = ['home', 'activity', 'savings', 'more', 'learn'];
 
   let tab = 'home';
   let lastFocus = null;
@@ -39,7 +39,7 @@ const App = (() => {
 
   // tabs
   function route() {
-    const t = location.hash.slice(1);
+    const t = location.hash.slice(1).split('/')[0];
     tab = TABS.includes(t) ? t : 'home';
     closeSheet();
     render();
@@ -52,7 +52,7 @@ const App = (() => {
   }
   function draw() {
     document.querySelectorAll('#tabs a').forEach(a => {
-      const on = a.dataset.tab === tab;
+      const on = a.dataset.tab === tab || (tab === 'learn' && a.dataset.tab === 'more' && !matchMedia('(min-width: 1024px)').matches);
       a.classList.toggle('active', on);
       if (on) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current');
     });
@@ -1128,13 +1128,14 @@ const App = (() => {
   }
 
   // whats new
-  const VERSION = '4.7.2';
+  const VERSION = '4.8';
   function openWhatsNew() {
     openSheet(`
       ${head('What\'s new in Buckly ' + VERSION)}
-      <p class="hint" style="margin:0 0 14px;text-align:left">New in 4.6: a new look on PC and a new footer. Plus everything from before:</p>
+      <p class="hint" style="margin:0 0 14px;text-align:left">New in 4.8: Buckly Learn. Plus everything from before:</p>
       <div class="list sheet-list">
         ${[
+          ['book', 'Buckly Learn', 'Courses on banking, saving, interest, credit, loans, smart buying, taxes, investing, TFSA and RRSP, scams and more, with quizzes and calculators. For kids and grown-ups. More, then Learn.'],
           ['phone', 'New look on PC', 'A sidebar with everything one click away, a greeting at the top, Ask Buckly and your profile always in reach, and a new footer.'],
           ['bell', 'Notifications', 'Tap the bell in the top corner to see goals, money alerts, budget warnings and reminders. Read all or clear all any time.'],
           ['eye', 'Text size & motion', 'Make text bigger or smaller (or match your iPhone), and turn off animations. More, then Text size & motion. Works with screen readers and keyboards too.'],
@@ -1460,6 +1461,7 @@ const App = (() => {
       case 'export': case 'backup': Move.open(); break;
       case 'backup-now': Move.backupNow(); break;
       case 'invite': Invite.open(); break;
+      case 'learn': closeSheet(); location.hash = '#learn'; break;
       case 'inbox': Inbox.open(); break;
       case 'backup-later': Backup.snooze(); render(); notify('OK, I\'ll remind you next week'); break;
       case 'import': if (Family.isKid()) { Family.parentGate(() => Move.restoreMenu()); break; } Move.restoreMenu(); break;

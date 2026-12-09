@@ -159,7 +159,7 @@ const Store = (() => {
     tx: [], savings: 0, target: 0, lockSavings: false,
     card: 'standard', unlocked: ['standard'],
     repeats: [], hideBal: false, sound: true, seen: 0,
-    pots: [], theme: 'dark', accent: 'purple', iou: [], kid: null, parent: null, backupAt: 0, backupSnooze: 0, textSize: 'auto', calm: false, inbox: [], inboxStarted: false, inboxVer: '',
+    pots: [], theme: 'dark', accent: 'purple', iou: [], kid: null, parent: null, backupAt: 0, backupSnooze: 0, textSize: 'auto', calm: false, inbox: [], inboxStarted: false, inboxVer: '', learn: { done: {}, last: '' },
     last4: String(Math.floor(1000 + Math.random() * 9000))
   });
 
@@ -190,6 +190,11 @@ const Store = (() => {
         read: x.read === true, key: String(x.key || '').slice(0, 80),
         go: x.go && typeof x.go === 'object' ? { a: String(x.go.a || '').slice(0, 30), id: String(x.go.id || '').slice(0, 40), tab: String(x.go.tab || '').slice(0, 12) } : null
       }));
+    }
+    if (d.learn && typeof d.learn === 'object' && d.learn.done && typeof d.learn.done === 'object') {
+      const done = {};
+      for (const [k, v] of Object.entries(d.learn.done).slice(0, 400)) if (/^[a-z0-9-]{1,40}$/.test(k)) done[k] = Math.max(0, Math.min(100, Math.round(Number(v) || 0)));
+      s.learn = { done, last: /^[a-z0-9-]{1,40}$/.test(d.learn.last) ? d.learn.last : '' };
     }
     if (ACCENTS[d.accent]) s.accent = d.accent;
     // kid mode + parent stuff (family.js looks after whats inside)

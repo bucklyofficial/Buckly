@@ -389,6 +389,7 @@ const Ask = (() => {
 
   function reply(raw) {
     // questions typed in french get turned into words ask buckly knows
+    Brain.typed = raw;
     if (I18N.lang() === 'fr' && I18N.fr2en) raw = I18N.fr2en(raw);
     const t = clean(raw);
     if (!t.trim()) return null;

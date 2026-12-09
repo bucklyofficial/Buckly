@@ -70,6 +70,8 @@ const I18N = (() => {
     if (!on() || typeof str !== 'string' || !str) return str;
     const d = D[lang()];
     if (!d) return str;
+    // <!--raw-->...<!--/raw--> is already in the right language (Learn lessons)
+    if (str.includes('<!--raw-->')) return str.split(/(<!--raw-->[\s\S]*?<!--\/raw-->)/).map(p => (p.startsWith('<!--raw-->') ? p : html(p))).join('');
     let s = str;
     for (const [en, tr] of d.full) if (s.includes(en)) s = s.split(en).join(tr);
     for (const [re, rep] of d.html) { re.lastIndex = 0; s = s.replace(re, rep); }

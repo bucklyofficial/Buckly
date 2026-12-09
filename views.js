@@ -36,7 +36,8 @@ const ICON = {
   update: '<path d="M20 12a8 8 0 1 1-2.3-5.7M20 4v4.5h-4.5"/>',
   chat: '<path d="M4.5 5.5h15a1 1 0 0 1 1 1v9a1 1 0 0 1-1 1H10l-4.5 3.5v-3.5h-1a1 1 0 0 1-1-1v-9a1 1 0 0 1 1-1z"/><path d="M8 10h8M8 13h5"/>',
   cal: '<rect x="4" y="5.5" width="16" height="14.5" rx="2"/><path d="M4 10h16M8.5 3.5v4M15.5 3.5v4"/>',
-  trash: '<path d="M5 7h14M10 7V5h4v2M7 7l1 13h8l1-13"/>'
+  trash: '<path d="M5 7h14M10 7V5h4v2M7 7l1 13h8l1-13"/>',
+  book: '<path d="M4 5.5A1.5 1.5 0 0 1 5.5 4H11v15.5H5.5A1.5 1.5 0 0 0 4 21zM20 5.5A1.5 1.5 0 0 0 18.5 4H13v15.5h5.5A1.5 1.5 0 0 1 20 21z"/>'
 };
 const ic = n => `<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">${ICON[n]}</svg>`;
 const CHEV = '<svg class="chev" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="m9 6 6 6-6 6"/></svg>';
@@ -281,6 +282,7 @@ const Views = {
     const n = Family.BADGES.filter(([id]) => e[id]).length;
     return `
       ${row({ icon: 'star', action: 'kid-badges', t1: 'Badges', t2: n + ' of ' + Family.BADGES.length + ' earned' })}
+      ${row({ icon: 'book', action: 'learn', t1: 'Learn', t2: 'Courses and quizzes on money · ' + Learn.summary() })}
       ${row({ icon: 'gift', action: 'kid-lessons', t1: 'Money tips', t2: 'Quick lessons on earning and saving' })}
       ${k.mode === 'device'
         ? row({ icon: 'shield', action: 'kid-parent', t1: 'Parent controls', t2: 'Parents only, needs the Parent PIN' })
@@ -480,6 +482,8 @@ const Views = {
     return `<div class="save-grid"><div>${hero}${goals}${pots}</div><div>${perks}</div></div>`;
   },
 
+  learn() { return Learn.view(); },
+
   more() {
     const s = Store.state;
     const installed = App.isInstalled();
@@ -493,6 +497,11 @@ const Views = {
           <button class="btn btn-g mini" data-action="edit-profile">Edit</button>
           <button class="btn btn-g mini" data-action="invite">Share</button>
         </div>
+        <a class="learn-promo" href="#learn">
+          <span class="lp-ic" aria-hidden="true">${ic('book')}</span>
+          <span class="lp-tx"><b>Learn</b><span>${Learn.U('Banking, saving, credit, investing and more', 'Banques, épargne, crédit, placements et plus')} · ${Learn.summary()}</span></span>
+          <span class="lp-bar" aria-hidden="true"><i style="width:${Math.round(Learn.totals().n / Math.max(1, Learn.totals().of) * 100)}%"></i></span>${CHEV}
+        </a>
         <div class="list" style="margin-top:12px">
           ${row({ icon: 'share', action: 'invite', t1: 'Share Buckly', t2: 'Invite friends with a link, QR code or story' })}
           ${row({ icon: 'owe', action: 'profiles', t1: 'Profiles', t2: 'For everyone sharing this device', rv: Profiles.all().length > 1 ? Profiles.all().length : '' })}
