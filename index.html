@@ -16,13 +16,13 @@
   <meta name="apple-mobile-web-app-title" content="Buckly">
   <link rel="preload" href="inter-800.woff2" as="font" type="font/woff2" crossorigin>
   <!-- link previews (X, Discord, iMessage, WhatsApp...). these need the full address, so change it here if the site moves -->
-  <link rel="canonical" href="https://bucklyofficial.github.io/Buckly/">
+  <link rel="canonical" href="https://bucklymoney.com/">
   <meta property="og:type" content="website">
   <meta property="og:site_name" content="Buckly">
-  <meta property="og:url" content="https://bucklyofficial.github.io/Buckly/">
+  <meta property="og:url" content="https://bucklymoney.com/">
   <meta property="og:title" content="Buckly: Spend smarter. Save harder.">
   <meta property="og:description" content="The free, private money app for iPhone, Android and PC. Track spending, save with goals, teach kids to save. No sign-up, no ads.">
-  <meta property="og:image" content="https://bucklyofficial.github.io/Buckly/og-image.jpg?v=1">
+  <meta property="og:image" content="https://bucklymoney.com/og-image.jpg?v=1">
   <meta property="og:image:type" content="image/jpeg">
   <meta property="og:image:width" content="1200">
   <meta property="og:image:height" content="630">
@@ -31,7 +31,7 @@
   <meta name="twitter:site" content="@BucklyOfficial">
   <meta name="twitter:title" content="Buckly: Spend smarter. Save harder.">
   <meta name="twitter:description" content="The free, private money app for iPhone, Android and PC. No sign-up, no ads.">
-  <meta name="twitter:image" content="https://bucklyofficial.github.io/Buckly/og-image.jpg?v=1">
+  <meta name="twitter:image" content="https://bucklymoney.com/og-image.jpg?v=1">
   <meta name="twitter:image:alt" content="Buckly. Spend smarter. Save harder. The free, private money app.">
   <!-- crash screen: lives right here so it still works even if the rest of the app can't load -->
   <style>
@@ -205,8 +205,8 @@
       return { show: show, ready: function () { ready = true; try { sessionStorage.removeItem('buckme:healed'); } catch (x) {} }, get isReady() { return ready; } };
     })();
   </script>
-  <style>.side-extra,.bell-l,.pc-only{display:none}@media (min-width:1024px){.side-extra{display:flex}.bell-l{display:inline}.pc-only{display:block}}</style>
-  <link rel="stylesheet" href="styles.css?v=4.7.2">
+  <style>.side-extra,.bell-l,.pc-only,.tabs a.tab-learn{display:none}@media (min-width:1024px){.side-extra{display:flex}.bell-l{display:inline}.pc-only{display:block}.tabs a.tab-learn{display:flex}}</style>
+  <link rel="stylesheet" href="styles.css?v=4.8">
 </head>
 <body>
   <a class="skip" href="#view">Skip to content</a>
@@ -228,6 +228,9 @@
         </a>
         <a href="#savings" data-tab="savings">
           <svg viewBox="0 0 24 24"><rect x="3.5" y="5" width="17" height="14" rx="2.5"/><circle cx="12" cy="12" r="3"/><path d="M12 9v-1M7 19v1.5M17 19v1.5"/></svg><span>Savings</span>
+        </a>
+        <a href="#learn" data-tab="learn" class="tab-learn">
+          <svg viewBox="0 0 24 24"><path d="M4 5.5A1.5 1.5 0 0 1 5.5 4H11v15.5H5.5A1.5 1.5 0 0 0 4 21zM20 5.5A1.5 1.5 0 0 0 18.5 4H13v15.5h5.5A1.5 1.5 0 0 1 20 21z"/></svg><span>Learn</span>
         </a>
         <a href="#more" data-tab="more">
           <svg viewBox="0 0 24 24"><circle cx="5.5" cy="12" r="1.3"/><circle cx="12" cy="12" r="1.3"/><circle cx="18.5" cy="12" r="1.3"/></svg><span>More</span>
@@ -258,24 +261,26 @@
   <div class="notif" id="notif" role="status" hidden></div>
   <input type="file" id="importFile" accept="application/json,.json" hidden>
 
-  <script src="i18n.js?v=4.7.2"></script>
-  <script src="i18n-fr.js?v=4.7.2"></script>
+  <script src="i18n.js?v=4.8"></script>
+  <script src="i18n-fr.js?v=4.8"></script>
   <script>I18N.hook();</script>
-  <script src="profiles.js?v=4.7.2"></script>
-  <script src="legal.js?v=4.7.2"></script>
-  <script src="store.js?v=4.7.2"></script>
-  <script src="lock.js?v=4.7.2"></script>
-  <script src="extras.js?v=4.7.2"></script>
-  <script src="brain.js?v=4.7.2"></script>
-  <script src="ask.js?v=4.7.2"></script>
-  <script src="family.js?v=4.7.2"></script>
-  <script src="qrcode.js?v=4.7.2"></script>
-  <script src="backup.js?v=4.7.2"></script>
-  <script src="move.js?v=4.7.2"></script>
-  <script src="invite.js?v=4.7.2"></script>
-  <script src="inbox.js?v=4.7.2"></script>
-  <script src="onboard.js?v=4.7.2"></script>
-  <script src="views.js?v=4.7.2"></script>
-  <script src="app.js?v=4.7.2"></script>
+  <script src="profiles.js?v=4.8"></script>
+  <script src="legal.js?v=4.8"></script>
+  <script src="store.js?v=4.8"></script>
+  <script src="lock.js?v=4.8"></script>
+  <script src="extras.js?v=4.8"></script>
+  <script src="brain.js?v=4.8"></script>
+  <script src="ask.js?v=4.8"></script>
+  <script src="family.js?v=4.8"></script>
+  <script src="qrcode.js?v=4.8"></script>
+  <script src="backup.js?v=4.8"></script>
+  <script src="move.js?v=4.8"></script>
+  <script src="invite.js?v=4.8"></script>
+  <script src="inbox.js?v=4.8"></script>
+  <script src="onboard.js?v=4.8"></script>
+  <script src="learn.js?v=4.8"></script>
+  <script src="learn-data.js?v=4.8"></script>
+  <script src="views.js?v=4.8"></script>
+  <script src="app.js?v=4.8"></script>
 </body>
 </html>
