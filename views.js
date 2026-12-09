@@ -499,8 +499,7 @@ const Views = {
         </div>
         <a class="learn-promo" href="#learn">
           <span class="lp-ic" aria-hidden="true">${ic('book')}</span>
-          <span class="lp-tx"><b>Learn</b><span>${Learn.U('Banking, saving, credit, investing and more', 'Banques, épargne, crédit, placements et plus')} · ${Learn.summary()}</span></span>
-          <span class="lp-bar" aria-hidden="true"><i style="width:${Math.round(Learn.totals().n / Math.max(1, Learn.totals().of) * 100)}%"></i></span>${CHEV}
+          <span class="lp-tx"><b>Learn</b><span>${Learn.U('Banking, saving, credit, investing and more', 'Banques, épargne, crédit, placements et plus')} · ${Learn.summary()}</span><span class="lp-bar" aria-hidden="true"><i style="width:${Math.round(Learn.totals().n / Math.max(1, Learn.totals().of) * 100)}%"></i></span></span>${CHEV}
         </a>
         <div class="list" style="margin-top:12px">
           ${row({ icon: 'share', action: 'invite', t1: 'Share Buckly', t2: 'Invite friends with a link, QR code or story' })}
